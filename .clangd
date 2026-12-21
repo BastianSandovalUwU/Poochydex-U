@@ -1,0 +1,7 @@
+CompileFlags:
+  Remove: [-mcpu=*, -meabi, -mhard-float]
+  Add:
+    - --target=powerpc-none-eabi
+    - -isystem/opt/devkitpro/devkitPPC/powerpc-eabi/include/c++/16.2.0
+    - -isystem/opt/devkitpro/devkitPPC/powerpc-eabi/include/c++/16.2.0/powerpc-eabi
+    - -isystem/opt/devkitpro/devkitPPC/powerpc-eabi/include
