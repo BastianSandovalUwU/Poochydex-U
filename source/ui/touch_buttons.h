@@ -11,9 +11,9 @@
 
 namespace ui {
 
-// What a button of the GamePad does: "X: Filtros"
+// What a button does: "X: Filtros"
 struct Control {
-   localization::Text label;
+   localization::ButtonText label;
    // Only the ones that can also be touched on the screen have it.
    std::optional<input::Action> action;
 };
@@ -25,6 +25,9 @@ public:
 
    // Presses the button that was tapped. Call it before anything else uses the gamepad.
    void update(input::Gamepad &gamepad);
+
+   // The names of the buttons that are drawn from now on.
+   void useLayout(input::ButtonLayout newLayout);
 
    // Forgets the ones that were drawn before, which cannot be touched any more.
    void clear();
@@ -42,6 +45,7 @@ private:
    };
 
    bool isButton(const Control &control) const;
+   const char *labelOf(const Control &control, localization::Language language) const;
    float widthOf(const Control &control, localization::Language language);
    void drawControl(const Control &control, localization::Language language,
                     const SDL_FRect &area, SDL_Color textColor);
@@ -49,6 +53,7 @@ private:
 
    gfx::Renderer &renderer;
    gfx::TexturePointer roundEnd;
+   input::ButtonLayout layout = input::ButtonLayout::Gamepad;
    std::vector<Button> buttons;
    std::optional<input::Action> touchedAction;
 };

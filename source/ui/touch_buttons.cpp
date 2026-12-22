@@ -33,6 +33,11 @@ void TouchButtons::update(input::Gamepad &gamepad)
    }
 }
 
+void TouchButtons::useLayout(input::ButtonLayout newLayout)
+{
+   layout = newLayout;
+}
+
 void TouchButtons::clear()
 {
    buttons.clear();
@@ -67,9 +72,16 @@ bool TouchButtons::isButton(const Control &control) const
    return control.action && renderer.screen() == gfx::Screen::Gamepad;
 }
 
+const char *TouchButtons::labelOf(const Control &control, localization::Language language) const
+{
+   const localization::ButtonText &label = control.label;
+   const bool isWiimote = layout == input::ButtonLayout::Wiimote;
+   return (isWiimote && label.onWiimote ? *label.onWiimote : label.onGamepad).in(language);
+}
+
 float TouchButtons::widthOf(const Control &control, localization::Language language)
 {
-   const float textWidth = renderer.measureText(control.label.in(language), kFontSize);
+   const float textWidth = renderer.measureText(labelOf(control, language), kFontSize);
    return isButton(control) && textWidth > 0 ? textWidth + kButtonPadding * 2 : textWidth;
 }
 
@@ -87,7 +99,7 @@ void TouchButtons::drawControl(const Control &control, localization::Language la
    }
    // The width it was measured with, so that the text is prepared only once.
    textArea.w = gfx::kScreenWidth;
-   renderer.drawText(control.label.in(language), textArea, kFontSize, color);
+   renderer.drawText(labelOf(control, language), textArea, kFontSize, color);
 }
 
 void TouchButtons::drawBackground(const SDL_FRect &area, SDL_Color color)

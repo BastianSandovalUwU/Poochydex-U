@@ -1,6 +1,7 @@
 #include "gamepad.h"
 
 #include <algorithm>
+#include <iterator>
 
 #include <SDL.h>
 #include <vpad/input.h>
@@ -13,11 +14,6 @@ namespace {
 
 constexpr uint64_t kRepeatDelayMilliseconds = 350;
 constexpr uint64_t kRepeatIntervalMilliseconds = 90;
-
-struct ActionButtons {
-   Action action;
-   uint32_t buttons;
-};
 
 constexpr ActionButtons kActionButtons[] = {
    {Action::MoveUp, VPAD_BUTTON_UP | VPAD_STICK_L_EMULATION_UP},
@@ -73,11 +69,21 @@ void Gamepad::update(float elapsedSeconds)
    }
    touches.update(touchedPoint, elapsedSeconds);
 
+   wirelessControllers.update();
+   if (pressedButtons != 0 || touchedPoint) lastLayout = ButtonLayout::Gamepad;
+   lastLayout = wirelessControllers.pressedLayout().value_or(lastLayout);
+   updateStates(
+      findActions(kActionButtons, pressedButtons) | wirelessControllers.pressedActions(),
+      findActions(kActionButtons, heldButtons) | wirelessControllers.heldActions());
+}
+
+void Gamepad::updateStates(const ActionSet &pressedActions, const ActionSet &heldActions)
+{
    const uint64_t currentMilliseconds = SDL_GetTicks64();
-   for (const ActionButtons &entry : kActionButtons) {
-      ActionState &state = stateOf(entry.action);
-      state.isPressed = (pressedButtons & entry.buttons) != 0;
-      state.isHeld = (heldButtons & entry.buttons) != 0;
+   for (size_t actionIndex = 0; actionIndex < std::size(states); ++actionIndex) {
+      ActionState &state = states[actionIndex];
+      state.isPressed = pressedActions.test(actionIndex);
+      state.isHeld = heldActions.test(actionIndex);
       state.isRepeated = !state.isPressed && state.isHeld &&
                          currentMilliseconds >= state.nextRepeatMilliseconds;
       if (state.isPressed) {
@@ -107,6 +113,11 @@ bool Gamepad::isHeld(Action action) const
 void Gamepad::press(Action action)
 {
    stateOf(action).isPressed = true;
+}
+
+ButtonLayout Gamepad::buttonLayout() const
+{
+   return lastLayout;
 }
 
 const TouchScreen &Gamepad::touchScreen() const

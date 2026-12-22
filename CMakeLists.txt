@@ -68,6 +68,7 @@ target_sources(${PROJECT_NAME} PRIVATE
 	source/gfx/texture_loader.cpp
 	source/input/gamepad.cpp
 	source/input/touch_screen.cpp
+	source/input/wireless_controllers.cpp
 	source/localization/names.cpp
 	source/net/http.cpp
 	source/net/network.cpp

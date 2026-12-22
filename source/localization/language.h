@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <string>
 
 namespace localization {
@@ -18,6 +19,12 @@ struct Text {
    {
       return language == Language::Spanish ? spanish : english;
    }
+};
+
+// A text that names a button. Only the ones that are different on the Wiimote have the second one.
+struct ButtonText {
+   Text onGamepad;
+   std::optional<Text> onWiimote = std::nullopt;
 };
 
 // A text that comes with the data. Both languages are kept, so that changing the language does

@@ -20,6 +20,8 @@ void App::update(input::Gamepad &gamepad, float elapsedSeconds)
    if (catalog.takeNewList(newList)) selection.replaceList(std::move(newList));
 
    touchButtons.update(gamepad);
+   touchButtons.useLayout(gamepad.buttonLayout());
+   tvScreen.useLayout(gamepad.buttonLayout());
    if (gamepad.isPressed(input::Action::ToggleLanguage)) settings.toggleLanguage();
    if (gamepad.isPressed(input::Action::ToggleTv)) settings.toggleTv();
    const View previousView = openView;

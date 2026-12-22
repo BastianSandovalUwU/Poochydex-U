@@ -3,31 +3,13 @@
 #include <cstdint>
 #include <optional>
 
+#include "input/actions.h"
 #include "input/touch_screen.h"
+#include "input/wireless_controllers.h"
 
 namespace input {
 
-enum class Action {
-   MoveUp,
-   MoveDown,
-   MoveLeft,
-   MoveRight,
-   PreviousPage,
-   NextPage,
-   PreviousPokemon,
-   NextPokemon,
-   Open,
-   Back,
-   ToggleShiny,
-   ToggleLanguage,
-   ToggleTv,
-   Retry,
-   OpenFilters,
-   MarkFilter,
-   ClearFilters,
-   Count,
-};
-
+// The buttons of the GamePad and of the wireless controllers, and the touch panel.
 class Gamepad {
 public:
    // Call it once per frame, before asking for actions.
@@ -45,6 +27,9 @@ public:
    // As if its button went down on this frame, for what is touched on the screen.
    void press(Action action);
 
+   // The one of the last controller that was used, for the names of the buttons on the screen.
+   ButtonLayout buttonLayout() const;
+
    const TouchScreen &touchScreen() const;
    void discardTouch();
 
@@ -56,10 +41,13 @@ private:
       uint64_t nextRepeatMilliseconds = 0;
    };
 
+   void updateStates(const ActionSet &pressedActions, const ActionSet &heldActions);
    ActionState &stateOf(Action action);
    const ActionState &stateOf(Action action) const;
 
    ActionState states[static_cast<int>(Action::Count)];
+   WirelessControllers wirelessControllers;
+   ButtonLayout lastLayout = ButtonLayout::Gamepad;
    uint32_t heldButtons = 0;
    std::optional<SDL_FPoint> touchedPoint;
    TouchScreen touches;

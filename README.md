@@ -16,7 +16,7 @@
 | 3 | Touchscreen | ✅ Works in Cemu, real hardware pending |
 | 3 | Dual screen | ✅ Works in Cemu, real hardware pending |
 | 3 | Evolution chain | ✅ Works in Cemu, real hardware pending |
-| 3 | Wiimote / Pro Controller | ⏳ Pending |
+| 3 | Wiimote, Classic Controller, and Pro Controller | ✅ Works in Cemu, real hardware pending |
 
 The app opens on the list of all 1025 Pokémon, and each one has its own detail screen. The filters reduce the list to some generations, and add the Alola, Galar, Paldea, Hisui, Gigantamax, and Mega forms to it. The detail screen also shows the evolution family, with what each one needs to evolve. Everything is saved on the SD card (`SD:/poochydex/`), so what has already been seen loads right away and also works offline.
 
@@ -26,7 +26,7 @@ It starts in Spanish. The + button switches between Spanish and English at any t
 
 | Control | In the list | In the filters | In the detail screen |
 |---------|-------------|----------------|----------------------|
-| D-pad / left stick | Move the selection | Move between the filters | Move between the evolutions, when they are open |
+| D-pad / left stick | Move the selection | Move between the filters | Left / right: previous / next Pokémon. With the evolutions open, move between them |
 | L / R | Previous / next page | | |
 | A | Open the selected Pokémon | Mark or unmark the filter | Show the evolutions; there, open the selected one |
 | B | | Close the filters | Close the evolutions; back to the list |
@@ -36,6 +36,18 @@ It starts in Spanish. The + button switches between Spanish and English at any t
 | − | TV: detail / same picture | TV: detail / same picture | TV: detail / same picture |
 | + | Spanish / English | Spanish / English | Spanish / English |
 | HOME | Exit | Exit | Exit |
+
+The Pro Controller and the Classic Controller have the same buttons as the GamePad. The Wiimote is held upright, and only these are different:
+
+| GamePad | Wiimote | With the Nunchuk |
+|---------|---------|------------------|
+| X | 1 | |
+| Y | 2 | |
+| L / R | B + D-pad up / down | C / Z |
+| ZL / ZR | D-pad left / right | C / Z |
+| Left stick | | Stick |
+
+Up to four of them work at the same time as the GamePad, and the names of the buttons on the screen are the ones of the last controller used. To play looking only at the TV, press −.
 
 Everything can also be done on the touchscreen of the GamePad, except exiting:
 
@@ -76,7 +88,7 @@ This produces `build/poochydex_u.wuhb`.
 WIILOAD=tcp:<Wii U IP address> wiiload build/poochydex_u.wuhb
 ```
 
-**On Cemu:** use *File → Load* and select `build/poochydex_u.wuhb`. Networking must be enabled in the emulator, and a *Wii U GamePad* must be set up in *Options → Input settings*. The main window shows the TV: turn on *Options → Separate GamePad view* to have the GamePad in another one, where the left mouse button works as a finger on the touchscreen.
+**On Cemu:** use *File → Load* and select `build/poochydex_u.wuhb`. Networking must be enabled in the emulator, and a *Wii U GamePad* must be set up in *Options → Input settings*. The main window shows the TV: turn on *Options → Separate GamePad view* to have the GamePad in another one, where the left mouse button works as a finger on the touchscreen. The other controllers are added in the same *Input settings*, as controller 2 and the following ones.
 
 The console or emulator needs internet access and the **correct date and time**; otherwise HTTPS certificate validation fails.
 
@@ -88,7 +100,7 @@ source/
   api/                Poochydex API and PokéAPI: requests, parsing, and background loading
   cache/              files saved on the SD card
   gfx/                SDL2 windows of both screens, text, shapes, and background image loading
-  input/              GamePad buttons and touchscreen
+  input/              buttons of all the controllers, and touchscreen
   localization/       on-screen texts and official names, in Spanish and English
   net/                internet connection and HTTPS client built on libcurl
   platform/           worker thread priority

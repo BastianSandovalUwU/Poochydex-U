@@ -28,6 +28,8 @@ public:
    // While the GamePad has the detail, whose screen already loads it.
    void followDetail(bool isShiny);
 
+   void useLayout(input::ButtonLayout layout);
+
    void close();
 
    // False until there is a Pokemon to show.

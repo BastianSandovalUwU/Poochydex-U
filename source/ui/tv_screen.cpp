@@ -72,6 +72,11 @@ bool TvScreen::showSelected()
    return true;
 }
 
+void TvScreen::useLayout(input::ButtonLayout layout)
+{
+   buttons.useLayout(layout);
+}
+
 void TvScreen::close()
 {
    shownPokemon.reset();

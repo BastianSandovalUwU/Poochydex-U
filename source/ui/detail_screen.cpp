@@ -15,8 +15,10 @@ std::vector<Control> availableControls(bool hasOpenEvolutions)
    const Control openControl = {texts::controls::kOpen, std::nullopt};
    const Control evolutionsControl = {texts::controls::kEvolutions, input::Action::Open};
    return {
-      {texts::controls::kPrevious, input::Action::PreviousPokemon},
-      {texts::controls::kNext, input::Action::NextPokemon},
+      {hasOpenEvolutions ? texts::controls::kPreviousFromEvolutions : texts::controls::kPrevious,
+       input::Action::PreviousPokemon},
+      {hasOpenEvolutions ? texts::controls::kNextFromEvolutions : texts::controls::kNext,
+       input::Action::NextPokemon},
       hasOpenEvolutions ? openControl : evolutionsControl,
       {texts::controls::kShiny, input::Action::ToggleShiny},
       {texts::controls::kLanguage, input::Action::ToggleLanguage},
@@ -62,9 +64,14 @@ void DetailScreen::update(input::Gamepad &gamepad)
 {
    using input::Action;
    handleTouch(gamepad);
+   // The Wiimote does not have ZL and ZR.
+   const auto isAsked = [&](Action action, Action movement) {
+      return gamepad.isPressedOrRepeated(action) ||
+             (!isEvolutionPanelOpen && gamepad.isPressedOrRepeated(movement));
+   };
    int distance = 0;
-   if (gamepad.isPressedOrRepeated(Action::PreviousPokemon)) --distance;
-   if (gamepad.isPressedOrRepeated(Action::NextPokemon)) ++distance;
+   if (isAsked(Action::PreviousPokemon, Action::MoveLeft)) --distance;
+   if (isAsked(Action::NextPokemon, Action::MoveRight)) ++distance;
    selection.select(selection.index() + distance);
    updateEvolutions(gamepad);
    if (selection.selected().pokeApiName != requestedName) showSelected();

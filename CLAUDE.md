@@ -44,6 +44,7 @@ Native Wii U port of the Poochydex web app (Angular). C++17 homebrew built with 
 - **Each screen has its own `gfx::Renderer` and `gfx::TextureLoader`:** a texture only works in the renderer that created it. On every frame the GamePad ends first, then the TV, and then `gfx::swapScreens()` shows both. SDL must never swap them (`SDL_WINDOW_WIIU_PREVENT_SWAP`).
 - **The TV must not slow the GamePad down:** when a frame has no time left, `TvFrames` in `main.cpp` repeats the last picture of the TV. Do not put anything there that has to move smoothly.
 - **Touching something is the same as pressing its button:** the screens call `Gamepad::press(Action)` and handle the action in one place. A control written on the screen is drawn with `ui::TouchButtons`, which does it on its own. On the TV it is only a text.
+- **A text that names a button is a `ButtonText`:** the Wiimote has other buttons, and `ui::TouchButtons` writes the ones of the last controller used. A new action needs a button in `input/gamepad.cpp` and in both tables of `input/wireless_controllers.cpp`.
 - On-screen text is UTF-8 and is drawn with `Renderer::drawText`. The WHB console only shows startup errors, in plain ASCII.
 - HTTPS: root certificates (`data/cacert.pem`, Mozilla bundle) are embedded in the executable. **Do not remove** `CURLOPT_CAPATH = nullptr` in `source/net/http.cpp`: devkitPro's libcurl defaults to a system folder the app cannot read, which fails with `CURLE_SSL_CACERT_BADFILE` (77).
 - Compressed responses: only gzip (`CURLOPT_ACCEPT_ENCODING` in `source/net/http.cpp`). **Do not ask for Brotli:** Cemu's recompiler breaks devkitPro's decoder, and correct responses fail now and then with `CURLE_BAD_CONTENT_ENCODING` (61). It stays linked only because libcurl needs it.
@@ -73,7 +74,10 @@ source/
   gfx/texture_loader.{h,cpp}  image URL -> texture, with worker threads and SD cache
   gfx/shapes.{h,cpp}          rounded rectangles painted into textures
   gfx/pointers.h              unique_ptr for SDL surfaces and textures
-  input/gamepad.{h,cpp}       GamePad buttons as actions, with repeat; reads the touch panel
+  input/actions.h             the actions, and the tables that turn buttons into them
+  input/gamepad.{h,cpp}       joins the actions of all the controllers, with repeat; reads the
+                              GamePad and its touch panel
+  input/wireless_controllers.{h,cpp} Wiimote, Nunchuk, Classic Controller, and Pro Controller (KPAD)
   input/touch_screen.{h,cpp}  what the finger does as gestures: tap, drag, swipe
   localization/language.h     the languages and the texts that exist in both
   localization/texts.h        everything the app says, in both languages
@@ -116,5 +120,5 @@ Summary only; details in [PLAN.md](PLAN.md).
 - [x] **Phase 0**: HTTPS + JSON in a console against all three hosts.
 - [x] **Phase 1**: SDL2 list (grid, icons loaded in the background, cache in `fs:/vol/external01/poochydex/`). Checked in Cemu; real hardware pending.
 - [x] **Phase 2**: detail screen (Home model, shiny, types, abilities, stats, Pokédex entry). Checked in Cemu; real hardware pending.
-- [ ] **Phase 3**: filters, es/en language toggle, touchscreen, dual screen, evolution chain. All done and checked in Cemu; real hardware and the Wiimote / Pro Controller support pending.
+- [x] **Phase 3**: filters, es/en language toggle, touchscreen, dual screen, evolution chain, Wiimote / Classic / Pro Controller. Checked in Cemu; real hardware pending.
 - Out of scope for now: moves, locations, cries, camera, login, hunts, music, profile.

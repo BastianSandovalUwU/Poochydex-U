@@ -52,7 +52,7 @@ All sprites are hosted on `i.imgur.com`: icons are 128×128 PNG (~12 KB), Home m
 | JSON | jansson | `ppc-jansson` |
 | Graphics | SDL2 + SDL2_image (PNG/JPEG) | `wiiu-sdl2`, `wiiu-sdl2_image` |
 | Text | SDL2_ttf with the Wii U system font (`OSGetSharedData(OS_SHAREDDATATYPE_FONT_STANDARD, ...)` in `coreinit/memory.h`) so no font file has to be bundled | `wiiu-sdl2_ttf` |
-| Input | VPAD (GamePad); KPAD (Wiimote / Pro Controller) later | wut |
+| Input | VPAD (GamePad); KPAD (Wiimote, Classic Controller, and Pro Controller) | wut |
 | Cache | Files on the SD card under `fs:/vol/external01/poochydex/` | wut devoptab |
 
 ## 4. Scope decisions
@@ -178,14 +178,14 @@ Still to check on real hardware:
 - How long `ACConnect()` blocks without a network.
 - The layout with the console font. A paragraph that does not fit uses a smaller size.
 
-## 8. Phase 3: extras (in progress)
+## 8. Phase 3: extras (done in Cemu, pending real hardware)
 
 - [x] es / en language toggle. Checked in Cemu; real hardware pending.
 - [x] Generation and form filters (same rules as the Angular filter, section 2). Checked in Cemu; real hardware pending.
 - [x] Touchscreen on the GamePad. Checked in Cemu; real hardware pending.
 - [x] Dual screen: list on the GamePad, detail on the TV. Checked in Cemu; real hardware pending.
 - [x] Evolution chain (`evolution_chain.url` from the species). Checked in Cemu; real hardware pending.
-- [ ] Wiimote / Pro Controller support.
+- [x] Wiimote, Classic Controller, and Pro Controller support. Checked in Cemu with simulated buttons; real hardware pending.
 
 ### Language toggle
 
@@ -392,6 +392,44 @@ When a new generation arrives, the items and moves that its evolutions need have
 Still to check on real hardware:
 - That the cells of the biggest families can be tapped with a finger: they are 42 px high, about 5 mm.
 - That opening a family keeps the 60 fps.
+
+### Wiimote, Classic Controller, and Pro Controller
+
+Goal: use the app without the GamePad in the hands.
+
+What it does:
+- The Pro Controller and the Classic Controller work like the GamePad, also with the left stick.
+- The Wiimote, held upright, has 1 as X and 2 as Y. B with the D-pad up or down changes the page. With a Nunchuk, the stick moves, and C and Z change the page or the Pokémon.
+- In the detail, the D-pad left and right changes the Pokémon with any controller, because the Wiimote has no ZL and ZR. With the evolutions open, it still moves between them.
+- The names of the buttons on both screens are the ones of the last controller used.
+
+Decisions:
+- **All the controllers work at the same time**, up to four besides the GamePad, and nothing has to be chosen.
+- **The screens do not know about controllers.** `input/wireless_controllers` turns the buttons into the same actions as the GamePad, and `input::Gamepad` joins them.
+- **The TV does not change on its own.** The − button already shows the same picture on both screens.
+- **Whether the D-pad changes the page is decided when it goes down**, so that releasing B first does not move the selection.
+- **The button that turns a controller on does nothing else.**
+- **The sticks are read by the app**, not with the emulated buttons of KPAD, which are different for each controller. A direction needs half of the way to be pressed and a third to stay pressed.
+- **Out of scope:** the pointer, the rumble, and the Wiimote held sideways.
+
+Checks (2026-12-22):
+
+| Check | Result |
+|-------|--------|
+| The four kinds of controller, simulated on the desktop build, in all the screens | Correct, with the names of their buttons |
+| Connecting while a button is held, disconnecting while moving, and two at the same time | Nothing is opened, and nothing keeps moving |
+| Three random sessions with the four controllers, looking for undefined behavior | None |
+| What the GamePad answers to random buttons, compared with the previous version | The same in 2,000,000 frames |
+| Pro Controller, Wiimote, and Classic Controller emulated by Cemu 2.6 | Found, each with its kind |
+| Going through the list with a simulated Pro Controller, in Cemu 2.6 | 60 fps, and no frame over 20 ms |
+| List visible, from the SD card | 0.36 to 0.40 s after SDL starts, the same as before |
+
+The buttons were simulated inside the app: nobody has pressed the ones of a controller emulated by Cemu, or of a real one, yet.
+
+Still to check on real hardware:
+- That each controller is found, also when it is turned on with the app open or when it changes its extension.
+- The direction and the distance of the sticks.
+- That their HOME button opens the menu, and that they still work after closing it.
 
 ## 9. Open questions
 

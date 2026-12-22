@@ -7,35 +7,46 @@
 // translated from PokeAPI.
 namespace texts {
 
+using localization::ButtonText;
 using localization::Text;
 
-// What each button of the GamePad does. The ones of the language and of the TV say what they
-// change to.
+// What each button does. The ones of the language and of the TV say what they change to.
 namespace controls {
 
-constexpr Text kOpen = {"A: Open", "A: Abrir"};
-constexpr Text kEvolutions = {"A: Evolutions", "A: Evoluciones"};
-constexpr Text kFilters = {"X: Filters", "X: Filtros"};
-constexpr Text kPage = {"L / R: Page", "L / R: Página"};
-constexpr Text kMarkFilter = {"A: Select", "A: Marcar"};
-constexpr Text kClearFilters = {"Y: Clear filters", "Y: Quitar filtros"};
-constexpr Text kClose = {"B: Close", "B: Cerrar"};
-constexpr Text kPrevious = {"ZL: Previous", "ZL: Anterior"};
-constexpr Text kNext = {"ZR: Next", "ZR: Siguiente"};
-constexpr Text kShiny = {"X: Shiny", "X: Shiny"};
-constexpr Text kBack = {"B: Back", "B: Volver"};
-constexpr Text kLanguage = {"+: Español", "+: English"};
-constexpr Text kListOnTv = {"−: List on TV", "−: Lista en TV"};
-constexpr Text kDetailOnTv = {"−: Detail on TV", "−: Detalle en TV"};
-constexpr Text kExit = {"HOME: Exit", "HOME: Salir"};
+constexpr ButtonText kOpen = {{"A: Open", "A: Abrir"}};
+constexpr ButtonText kEvolutions = {{"A: Evolutions", "A: Evoluciones"}};
+constexpr ButtonText kFilters = {{"X: Filters", "X: Filtros"}, Text{"1: Filters", "1: Filtros"}};
+constexpr ButtonText kPage = {{"L / R: Page", "L / R: Página"},
+                              Text{"B + ↑↓: Page", "B + ↑↓: Página"}};
+constexpr ButtonText kMarkFilter = {{"A: Select", "A: Marcar"}};
+constexpr ButtonText kClearFilters = {{"Y: Clear filters", "Y: Quitar filtros"},
+                                      Text{"2: Clear filters", "2: Quitar filtros"}};
+constexpr ButtonText kClose = {{"B: Close", "B: Cerrar"}};
+constexpr ButtonText kPrevious = {{"ZL: Previous", "ZL: Anterior"},
+                                  Text{"←: Previous", "←: Anterior"}};
+constexpr ButtonText kNext = {{"ZR: Next", "ZR: Siguiente"},
+                              Text{"→: Next", "→: Siguiente"}};
+// In the evolutions, the D-pad of the Wiimote moves between them.
+constexpr ButtonText kPreviousFromEvolutions = {{"ZL: Previous", "ZL: Anterior"},
+                                                Text{"Previous", "Anterior"}};
+constexpr ButtonText kNextFromEvolutions = {{"ZR: Next", "ZR: Siguiente"},
+                                            Text{"Next", "Siguiente"}};
+constexpr ButtonText kShiny = {{"X: Shiny", "X: Shiny"}, Text{"1: Shiny", "1: Shiny"}};
+constexpr ButtonText kBack = {{"B: Back", "B: Volver"}};
+constexpr ButtonText kLanguage = {{"+: Español", "+: English"}};
+constexpr ButtonText kListOnTv = {{"−: List on TV", "−: Lista en TV"}};
+constexpr ButtonText kDetailOnTv = {{"−: Detail on TV", "−: Detalle en TV"}};
+constexpr ButtonText kExit = {{"HOME: Exit", "HOME: Salir"}};
 
 } // namespace controls
 
 constexpr Text kListTitle = {"Pokémon List", "Listado de Pokémon"};
 constexpr Text kLoadingList = {"Loading...", "Cargando..."};
 constexpr Text kUpdatingList = {"Updating...", "Actualizando..."};
-constexpr Text kSavedList = {"Showing the saved list - Press Y to update",
-                             "Mostrando la lista guardada - Pulsa Y para actualizar"};
+constexpr ButtonText kSavedList = {{"Showing the saved list - Press Y to update",
+                                    "Mostrando la lista guardada - Pulsa Y para actualizar"},
+                                   Text{"Showing the saved list - Press 2 to update",
+                                        "Mostrando la lista guardada - Pulsa 2 para actualizar"}};
 constexpr Text kNoMatches = {"No Pokémon found that match the applied filters.",
                              "No hay Pokémon que coincidan con los filtros aplicados."};
 
@@ -126,6 +137,7 @@ constexpr Text kNoConnection = {"No internet connection", "Sin conexión a inter
 constexpr Text kRequestFailed = {"The download failed", "La descarga falló"};
 constexpr Text kUnexpectedResponse = {"The server sent an unexpected response",
                                       "El servidor envió una respuesta inesperada"};
-constexpr Text kRetry = {"Press Y to try again", "Pulsa Y para reintentar"};
+constexpr ButtonText kRetry = {{"Press Y to try again", "Pulsa Y para reintentar"},
+                               Text{"Press 2 to try again", "Pulsa 2 para reintentar"}};
 
 } // namespace texts
