@@ -479,7 +479,8 @@ Still out of scope: camera scan, login, hunts, music, profile, and CRUD screens.
 
 ### Data of the Poochydex API
 
-- [ ] Correct the data in the API, not here. The whole list is in `docs/observaciones-datos-pokemon.md` of the repository of the API, made on 2026-12-22. It has more than section 8: 33 of the 1025 normal Pokémon also have wrong types (Nidoqueen, Chingling, Pheromosa), and 21 have them in another order.
+- [x] Types, generations of the forms, and the 28 missing forms: corrected in the API on 2026-12-22. The app shows them without an update.
+- [ ] The rest of the data, mostly pictures, is also corrected in the API, not here. The whole list is in `docs/observaciones-datos-pokemon.md` of the repository of the API, made on 2026-12-22. It has more than section 8.
 
 ## 10. PS Vita port (planned, not started)
 
