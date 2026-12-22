@@ -1,0 +1,94 @@
+#pragma once
+
+#include <cstdint>
+#include <string>
+#include <unordered_map>
+
+#include <SDL.h>
+#include <SDL_ttf.h>
+#include <coreinit/time.h>
+
+#include "gfx/pointers.h"
+
+namespace gfx {
+
+// The same picture goes to both screens: the console scales it to the resolution of the TV and
+// to the 854x480 of the GamePad.
+constexpr int kScreenWidth = 1280;
+constexpr int kScreenHeight = 720;
+
+constexpr SDL_Color kWhite = {255, 255, 255, 255};
+constexpr SDL_Color kBlack = {0, 0, 0, 255};
+
+enum class FontSize {
+   Tiny,
+   Small,
+   Medium,
+   Large,
+};
+
+enum class TextAlignment {
+   Left,
+   Center,
+   Right,
+};
+
+// Owns the window and draws on it. Only the main thread may use it.
+class Renderer {
+public:
+   Renderer() = default;
+   ~Renderer();
+   Renderer(const Renderer &) = delete;
+   Renderer &operator=(const Renderer &) = delete;
+
+   // On failure, SDL_GetError() has the reason.
+   bool initialize();
+
+   // False while the HOME menu is open. SDL discards texture uploads during that time, so
+   // nothing should be drawn or created until it is visible again.
+   bool isVisible() const;
+
+   void beginFrame(SDL_Color backgroundColor);
+   void endFrame();
+
+   // Keeps what is drawn from now on inside the area.
+   void setClipArea(const SDL_Rect &area);
+   void clearClipArea();
+
+   void fillRect(const SDL_FRect &area, SDL_Color color);
+   void drawTexture(SDL_Texture *texture, const SDL_FRect &area, SDL_Color tint = kWhite);
+   void drawRotatedTexture(SDL_Texture *texture, const SDL_FRect &area, float degrees);
+
+   // Centered vertically in the area. Text that does not fit is shortened with "...". When a frame
+   // has too many new texts, the last ones are left for the next frames.
+   void drawText(const std::string &text, const SDL_FRect &area, FontSize fontSize,
+                 SDL_Color color, TextAlignment alignment = TextAlignment::Left);
+
+   TexturePointer createTexture(SDL_Surface *surface);
+
+private:
+   struct CachedText {
+      TexturePointer texture;
+      int width = 0;
+      int height = 0;
+      uint32_t lastUsedFrame = 0;
+   };
+
+   bool openFonts();
+   TTF_Font *fontFor(FontSize fontSize) const;
+   std::string shortenToFit(TTF_Font *font, const std::string &text, int maximumWidth) const;
+   CachedText renderText(const std::string &text, FontSize fontSize, int maximumWidth);
+   const CachedText *findOrRenderText(const std::string &text, FontSize fontSize, int maximumWidth);
+   void discardUnusedTexts();
+
+   static constexpr int kFontCount = 4;
+
+   SDL_Window *window = nullptr;
+   SDL_Renderer *renderer = nullptr;
+   TTF_Font *fonts[kFontCount] = {};
+   std::unordered_map<std::string, CachedText> textCache;
+   OSTime textPreparationTime = 0;
+   uint32_t currentFrame = 0;
+};
+
+} // namespace gfx

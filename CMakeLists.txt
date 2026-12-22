@@ -23,10 +23,15 @@ target_compile_options(${PROJECT_NAME} PRIVATE
 )
 
 find_package(PkgConfig REQUIRED)
-pkg_check_modules(CURL    REQUIRED IMPORTED_TARGET libcurl)
-pkg_check_modules(JANSSON REQUIRED IMPORTED_TARGET jansson)
-# libcurl.pc does not declare brotli, but the library was built with it.
-pkg_check_modules(BROTLI  REQUIRED IMPORTED_TARGET libbrotlidec)
+pkg_check_modules(CURL      REQUIRED IMPORTED_TARGET libcurl)
+pkg_check_modules(JANSSON   REQUIRED IMPORTED_TARGET jansson)
+pkg_check_modules(SDL2      REQUIRED IMPORTED_TARGET sdl2)
+pkg_check_modules(SDL2IMAGE REQUIRED IMPORTED_TARGET SDL2_image)
+pkg_check_modules(SDL2TTF   REQUIRED IMPORTED_TARGET SDL2_ttf)
+# libcurl.pc does not declare brotli and SDL2_ttf.pc does not declare HarfBuzz, but the
+# libraries were built with them.
+pkg_check_modules(BROTLI    REQUIRED IMPORTED_TARGET libbrotlidec)
+pkg_check_modules(HARFBUZZ  REQUIRED IMPORTED_TARGET harfbuzz)
 
 # Generates cacert_pem.h with the root certificates embedded in the executable.
 dkp_add_embedded_binary_library(${PROJECT_NAME}_certs
@@ -34,6 +39,10 @@ dkp_add_embedded_binary_library(${PROJECT_NAME}_certs
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
+	PkgConfig::SDL2IMAGE
+	PkgConfig::SDL2TTF
+	PkgConfig::HARFBUZZ
+	PkgConfig::SDL2
 	PkgConfig::CURL
 	PkgConfig::JANSSON
 	PkgConfig::BROTLI
@@ -44,5 +53,19 @@ target_include_directories(${PROJECT_NAME} PRIVATE source)
 
 target_sources(${PROJECT_NAME} PRIVATE
 	source/main.cpp
+	source/api/pokemon_catalog.cpp
+	source/api/poochydex_api.cpp
+	source/cache/sd_cache.cpp
+	source/gfx/renderer.cpp
+	source/gfx/shapes.cpp
+	source/gfx/texture_loader.cpp
+	source/input/gamepad.cpp
 	source/net/http.cpp
+	source/net/network.cpp
+	source/platform/worker_thread.cpp
+	source/ui/list_screen.cpp
+	source/ui/loading_spinner.cpp
+	source/ui/pokemon_card.cpp
+	source/ui/pokemon_labels.cpp
+	source/ui/type_badge.cpp
 )

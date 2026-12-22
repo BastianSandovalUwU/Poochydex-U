@@ -9,7 +9,8 @@ Native Wii U port of the Poochydex web app (Angular). C++17 homebrew built with 
 - **Build after every change.** The user tests the generated `.wuhb` directly in Cemu, so every change must end with a successful build:
   ```bash
   export DEVKITPRO=/opt/devkitpro DEVKITPPC=/opt/devkitpro/devkitPPC
-  cmake -S . -B build      # only on first run or when CMakeLists.txt changed
+  # Only on first run or when CMakeLists.txt changed:
+  cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/WiiU.cmake
   cmake --build build
   ```
   Output: `build/poochydex_u.wuhb`. The build must finish with no errors **and no warnings**.
@@ -36,11 +37,11 @@ Native Wii U port of the Poochydex web app (Angular). C++17 homebrew built with 
 
 ## Platform rules
 
-- **Never block the main loop.** Every network call (`http::get`) runs on a worker thread; the main loop only draws and services `WHBProcIsRunning()` (HOME button).
-- The WHB console is not thread-safe: always print and draw while holding `consoleMutex`.
-- The WHB console font does not support UTF-8: on-screen text must be plain ASCII until the move to SDL2_ttf (Phase 1).
+- **Never block the main loop.** Every network call (`http::Client::get`) runs on a worker thread; the main loop only draws and services `WHBProcIsRunning()` (HOME button).
+- Only the main thread may use `gfx::Renderer` and create textures. Skip frames while `isVisible()` is false: SDL discards texture uploads while the HOME menu is open.
+- On-screen text is UTF-8 and is drawn with `Renderer::drawText`. The WHB console only shows startup errors, in plain ASCII.
 - HTTPS: root certificates (`data/cacert.pem`, Mozilla bundle) are embedded in the executable. **Do not remove** `CURLOPT_CAPATH = nullptr` in `source/net/http.cpp`: devkitPro's libcurl defaults to a system folder the app cannot read, which fails with `CURLE_SSL_CACERT_BADFILE` (77).
-- `libcurl.pc` does not declare brotli: it is linked separately in `CMakeLists.txt`.
+- `libcurl.pc` does not declare brotli and `SDL2_ttf.pc` does not declare HarfBuzz: both are linked separately in `CMakeLists.txt`.
 - On exit: call `http::requestAbort()` and `join()` worker threads before releasing resources.
 - `.clangd` strips GCC-only PowerPC flags so the editor can use `build/compile_commands.json`; it does not affect the build.
 
@@ -48,12 +49,21 @@ Native Wii U port of the Poochydex web app (Angular). C++17 homebrew built with 
 
 ```
 source/
-  main.cpp            main loop (currently: Phase 0 network tests)
-  net/http.{h,cpp}    curl wrapper: GET into memory, User-Agent, certificates, cancellation
+  main.cpp                    startup, main loop, startup errors
+  api/poochydex_api.{h,cpp}   PokemonSummary and parsing of the list
+  api/pokemon_catalog.{h,cpp} loads the list on a worker thread: SD card first, then the API
+  cache/sd_cache.{h,cpp}      files under fs:/vol/external01/poochydex/
+  gfx/renderer.{h,cpp}        SDL window, system font, cached text, drawing
+  gfx/texture_loader.{h,cpp}  image URL -> texture, with worker threads and SD cache
+  gfx/shapes.{h,cpp}          rounded rectangles painted into textures
+  gfx/pointers.h              unique_ptr for SDL surfaces and textures
+  input/gamepad.{h,cpp}       GamePad buttons as actions, with repeat
+  net/http.{h,cpp}            curl wrapper: GET into memory, User-Agent, certificates, cancellation
+  net/network.{h,cpp}         internet connection (nn::ac)
+  platform/worker_thread.{h,cpp} priority of the worker threads
+  ui/                         list screen, card, type badge, spinner, labels, theme
 data/cacert.pem       embedded root certificates (refresh from https://curl.se/ca/cacert.pem)
 ```
-
-Planned for the next phases: `api/` (PoochyDex API and PokéAPI), `cache/` (SD card), `gfx/` (SDL2), `ui/` (screens).
 
 ## Data sources
 
@@ -66,7 +76,7 @@ Planned for the next phases: `api/` (PoochyDex API and PokéAPI), `cache/` (SD c
 Summary only; details in [PLAN.md](PLAN.md).
 
 - [x] **Phase 0**: HTTPS + JSON in a console against all three hosts.
-- [ ] **Phase 1**: SDL2 list (grid, icons loaded in the background, cache in `fs:/vol/external01/poochydex/`).
+- [x] **Phase 1**: SDL2 list (grid, icons loaded in the background, cache in `fs:/vol/external01/poochydex/`). Checked in Cemu; real hardware pending.
 - [ ] **Phase 2**: detail screen (sprite, types, abilities, stats, Pokédex entry).
 - [ ] **Phase 3**: filters, es/en language toggle, touchscreen, dual screen, evolution chain.
 - Out of scope for now: moves, locations, cries, camera, login, hunts, music, profile.

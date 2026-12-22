@@ -9,11 +9,18 @@
 | Phase | Description | Status |
 |-------|-------------|--------|
 | 0 | HTTPS connection (curl + mbedTLS) and JSON parsing in a console | ✅ Done |
-| 1 | Pokémon list with graphics (SDL2), icons, and SD card cache | ⏳ Pending |
+| 1 | Pokémon list with graphics (SDL2), icons, and SD card cache | ✅ Works in Cemu, real hardware pending |
 | 2 | Detail screen: sprite, types, abilities, stats, and Pokédex entry | ⏳ Pending |
 | 3 | Generation filters, es/en language, touchscreen, evolution chain | ⏳ Pending |
 
-Right now the app runs a network test: it connects to the internet, downloads the list from the Poochydex API, a species from PokéAPI, and a sprite from imgur, then prints the result of each request.
+The app opens on the list of all 1025 Pokémon. The list and the icons are saved on the SD card (`SD:/poochydex/`), so what has already been seen loads right away and also works offline.
+
+| Control | Action |
+|---------|--------|
+| D-pad / left stick | Move the selection |
+| L / R | Previous / next page |
+| X | Try again when the list could not be updated |
+| HOME | Exit |
 
 ## Requirements
 
@@ -44,7 +51,7 @@ This produces `build/poochydex_u.wuhb`.
 WIILOAD=tcp:<Wii U IP address> wiiload build/poochydex_u.wuhb
 ```
 
-**On Cemu:** use *File → Load* and select `build/poochydex_u.wuhb`. Networking must be enabled in the emulator.
+**On Cemu:** use *File → Load* and select `build/poochydex_u.wuhb`. Networking must be enabled in the emulator, and a *Wii U GamePad* must be set up in *Options → Input settings*.
 
 The console or emulator needs internet access and the **correct date and time**; otherwise HTTPS certificate validation fails.
 
@@ -53,7 +60,13 @@ The console or emulator needs internet access and the **correct date and time**;
 ```
 source/
   main.cpp            entry point and main loop
-  net/http.{h,cpp}    HTTPS client built on libcurl
+  api/                Poochydex API: list request, parsing, and refresh
+  cache/              files saved on the SD card
+  gfx/                SDL2 window, text, shapes, and background image loading
+  input/              GamePad
+  net/                internet connection and HTTPS client built on libcurl
+  platform/           worker thread priority
+  ui/                 list screen and its components
 data/
   cacert.pem          Mozilla root certificates, embedded in the executable
 CMakeLists.txt

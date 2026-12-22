@@ -86,32 +86,49 @@ Problems found and solved:
 - **WHB console font has no UTF-8:** on-screen text must be ASCII until SDL2_ttf is in place.
 - **Editor errors:** clangd needs `.clangd` (strips GCC-only flags, adds devkitPPC C++ headers) plus `build/compile_commands.json`.
 
-## 6. Phase 1: list screen (next)
+## 6. Phase 1: list screen (done in Cemu, pending real hardware)
 
-**Goal:** browse all 1025 Pokémon in a grid with icons, using the GamePad.
+Goal: browse all 1025 Pokémon in a grid with icons, using the GamePad.
 
-Planned structure:
-```
-source/
-  main.cpp                 SDL init, main loop, screen switching
-  api/poochydex_api.{h,cpp} fetch + parse /api/pokemon into std::vector<PokemonSummary>
-  cache/sd_cache.{h,cpp}   read/write files under fs:/vol/external01/poochydex/
-  gfx/renderer.{h,cpp}     SDL window/renderer, system font, text and texture helpers
-  gfx/texture_loader.{h,cpp} PNG bytes -> SDL_Texture (SDL2_image), background download queue
-  ui/list_screen.{h,cpp}   grid layout, selection, scrolling
-```
+What it does:
+- Grid of 7 × 3 cards (number, icon, name, type badges) based on the web design: Poké Ball card, dark theme, and type colors taken from the web icons. No image assets are bundled.
+- D-pad / left stick move the selection and L / R jump one page; both repeat while held. The header shows the position and the loading state, and the footer the full name of the selected Pokémon.
+- The list is read from the SD card first and refreshed from the API in the background. If the refresh fails, the saved list stays on screen and X tries again.
+- Four worker threads load the icons on screen plus one row above and below. Icons that scroll away leave the queue, and failed downloads are retried after 1 s, 2 s, 4 s... up to 64 s.
 
-Steps:
-1. Replace the WHB console with SDL2 (window, renderer, system font). Show a "Loading..." screen.
-2. Fetch the list on a worker thread; parse into a `PokemonSummary` struct (`number`, `name`, `type`, `type2`, `generationId`, `iconUrl`, `homeUrl`, `homeShinyUrl`).
-3. Cache the raw list JSON on the SD card; on startup load from cache first, then refresh in the background.
-4. Draw the grid: number, name, and type badges (colored rectangles with the type name as text, no image assets).
-5. Input: D-pad / left stick to move the selection, L / R to jump a page, auto-scroll to keep the selection visible.
-6. Icons: download only for visible cells on a worker thread, decode on the main thread (SDL textures must be created on the render thread), cache PNGs on the SD card, keep a bounded in-memory texture cache.
+Changes from the original plan:
+- **Images are decoded on the worker threads**, not on the main thread, which only uploads the pixels (up to 4 images per frame).
+- **`http::Client` replaces `http::get`.** It keeps the connection open between requests: measured from a Mac, the first icon takes about 710 ms and the next ones 270 ms. Each worker thread has its own.
+- Icons are saved in `images/` under their imgur file name, so a sprite with a new URL is downloaded again.
 
-Done when: the list opens in under a few seconds from cache, scrolls smoothly at 60 fps, and icons fill in without freezing the UI.
+Results in Cemu 2.6 on macOS (2026-12-21), using a test build with scripted GamePad input:
 
-## 7. Phase 2: detail screen
+| Check | Result |
+|-------|--------|
+| List visible, from the SD card | 0.4 s after SDL starts |
+| List visible, first launch | 0.9 to 2.5 s, depending on the network |
+| Scrolling and jumping pages | 60 fps, with isolated frames of up to 26 ms |
+| Icons downloaded on first launch | 28 (21 visible + the next row) |
+| Exit during downloads | 145 ms, no partial files |
+
+Checked on a desktop build of the same sources: no internet with and without a saved list, recovery with X, damaged cache files, no SD card, going through the HOME menu, and a missing system font.
+
+Problems found and solved:
+- **HarfBuzz link errors:** `SDL2_ttf.pc` does not declare it; linked explicitly.
+- **SDL and ProcUI:** `WHBProcInit()` must run before `SDL_Init()`; otherwise SDL takes control of ProcUI and `WHBProcIsRunning()` cannot be used.
+- **HOME menu:** SDL silently discards texture uploads while it is open, so the main loop skips frames until `Renderer::isVisible()` is true again.
+- **Draw calls are expensive:** SDL allocates a GPU buffer for each one. Shapes are painted once into textures and texts are cached as textures (130 to 190 calls per frame).
+- **New texts are the slowest part of a frame:** about 4 ms per frame are spent on them and the rest wait for the next frames. The header and the footer are drawn before the grid so that they never have to wait. With texts made ten times slower, Cemu still ran at 60 fps.
+- **CMake fails after moving the project folder**, because `build/CMakeCache.txt` keeps the old path. Configure again with `cmake --fresh` and the toolchain file.
+- **macOS slows Cemu down when its window is not in front** (after about 30 s): measure performance with the window in front.
+- **`SDL_RenderReadPixels` is broken in the Wii U port** (it does not wait for the GPU and miscalculates the rows). The app does not use it; do not rely on it for screenshots.
+
+Still to check on real hardware:
+- Frame rate while scrolling: the console is slower than Cemu on a modern computer.
+- Type names inside their badges: the console font may be wider than the one in Cemu.
+- HOME menu: opening it, returning, and exiting. Exiting while the console is still connecting to the network may take a few seconds, because `ACConnect()` cannot be cancelled.
+
+## 7. Phase 2: detail screen (next)
 
 - A opens the selected Pokémon, B goes back.
 - Requests: `/pokemon/{name}` (skip `moves` while parsing), `/pokemon-species/{name}`, and `/ability/{name}` per ability. Cache only the fields used.
@@ -132,4 +149,3 @@ Done when: the list opens in under a few seconds from cache, scrolls smoothly at
 - License for the repository (not chosen yet).
 - Default UI language: probably Spanish, with English as an option.
 - Whether to move the heavy PokéAPI aggregation (moves, abilities) into the Poochydex API to reduce requests from the console.
-- Networking behavior in Cemu vs. real hardware (Phase 0 was confirmed on real hardware).

@@ -1,0 +1,216 @@
+#include "renderer.h"
+
+#include <cmath>
+#include <iterator>
+
+#include <coreinit/memory.h>
+
+namespace gfx {
+
+namespace {
+
+constexpr const char *kWindowTitle = "Poochydex U";
+constexpr const char *kEllipsis = "...";
+constexpr int kFontPixelSizes[] = {15, 17, 21, 32};
+constexpr uint32_t kFramesToKeepUnusedText = 300;
+// Preparing many new texts at once would make the scroll stutter.
+constexpr uint64_t kTextMillisecondsPerFrame = 4;
+
+// In UTF-8 every byte of a character except the first one starts with the bits 10.
+constexpr unsigned char kUtf8PrefixMask = 0xC0;
+constexpr unsigned char kUtf8ContinuationPrefix = 0x80;
+
+std::string firstCharacters(const std::string &text, int characterCount)
+{
+   size_t byteCount = 0;
+   for (; byteCount < text.size(); ++byteCount) {
+      const bool startsCharacter = (text[byteCount] & kUtf8PrefixMask) != kUtf8ContinuationPrefix;
+      if (startsCharacter && characterCount-- == 0) break;
+   }
+   while (byteCount > 0 && text[byteCount - 1] == ' ') --byteCount;
+   return text.substr(0, byteCount);
+}
+
+} // namespace
+
+Renderer::~Renderer()
+{
+   textCache.clear();
+   for (TTF_Font *font : fonts) {
+      if (font) TTF_CloseFont(font);
+   }
+   if (renderer) SDL_DestroyRenderer(renderer);
+   if (window) SDL_DestroyWindow(window);
+   TTF_Quit();
+   SDL_Quit();
+}
+
+bool Renderer::initialize()
+{
+   SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");
+   if (SDL_Init(SDL_INIT_VIDEO) != 0) return false;
+
+   window = SDL_CreateWindow(kWindowTitle, 0, 0, kScreenWidth, kScreenHeight, 0);
+   if (!window) return false;
+
+   renderer =
+      SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
+   if (!renderer) return false;
+
+   SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+   return openFonts();
+}
+
+bool Renderer::openFonts()
+{
+   if (TTF_Init() != 0) return false;
+
+   void *fontData = nullptr;
+   uint32_t fontByteCount = 0;
+   if (!OSGetSharedData(OS_SHAREDDATATYPE_FONT_STANDARD, 0, &fontData, &fontByteCount)) {
+      SDL_SetError("The system font is not available");
+      return false;
+   }
+
+   for (int fontIndex = 0; fontIndex < kFontCount; ++fontIndex) {
+      SDL_RWops *fontStream = SDL_RWFromConstMem(fontData, (int)fontByteCount);
+      fonts[fontIndex] = TTF_OpenFontRW(fontStream, 1, kFontPixelSizes[fontIndex]);
+      if (!fonts[fontIndex]) return false;
+      TTF_SetFontHinting(fonts[fontIndex], TTF_HINTING_LIGHT);
+   }
+   return true;
+}
+
+bool Renderer::isVisible() const
+{
+   return (SDL_GetWindowFlags(window) & SDL_WINDOW_SHOWN) != 0;
+}
+
+void Renderer::beginFrame(SDL_Color backgroundColor)
+{
+   SDL_SetRenderDrawColor(renderer, backgroundColor.r, backgroundColor.g, backgroundColor.b,
+                          backgroundColor.a);
+   SDL_RenderClear(renderer);
+   textPreparationTime = 0;
+}
+
+void Renderer::endFrame()
+{
+   SDL_RenderPresent(renderer);
+   discardUnusedTexts();
+   ++currentFrame;
+}
+
+void Renderer::setClipArea(const SDL_Rect &area)
+{
+   SDL_RenderSetClipRect(renderer, &area);
+}
+
+void Renderer::clearClipArea()
+{
+   SDL_RenderSetClipRect(renderer, nullptr);
+}
+
+void Renderer::fillRect(const SDL_FRect &area, SDL_Color color)
+{
+   SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);
+   SDL_RenderFillRectF(renderer, &area);
+}
+
+void Renderer::drawTexture(SDL_Texture *texture, const SDL_FRect &area, SDL_Color tint)
+{
+   if (!texture) return;
+   SDL_SetTextureColorMod(texture, tint.r, tint.g, tint.b);
+   SDL_SetTextureAlphaMod(texture, tint.a);
+   SDL_RenderCopyF(renderer, texture, nullptr, &area);
+}
+
+void Renderer::drawRotatedTexture(SDL_Texture *texture, const SDL_FRect &area, float degrees)
+{
+   if (!texture) return;
+   SDL_RenderCopyExF(renderer, texture, nullptr, &area, degrees, nullptr, SDL_FLIP_NONE);
+}
+
+void Renderer::drawText(const std::string &text, const SDL_FRect &area, FontSize fontSize,
+                        SDL_Color color, TextAlignment alignment)
+{
+   if (text.empty()) return;
+   const CachedText *cachedText = findOrRenderText(text, fontSize, (int)area.w);
+   if (!cachedText) return;
+
+   float left = area.x;
+   if (alignment == TextAlignment::Center) left += (area.w - cachedText->width) / 2;
+   if (alignment == TextAlignment::Right) left += area.w - cachedText->width;
+   const float top = area.y + (area.h - cachedText->height) / 2;
+
+   // Whole pixels keep the letters sharp.
+   const SDL_FRect textArea = {std::round(left), std::round(top), (float)cachedText->width,
+                               (float)cachedText->height};
+   drawTexture(cachedText->texture.get(), textArea, color);
+}
+
+TexturePointer Renderer::createTexture(SDL_Surface *surface)
+{
+   return TexturePointer(SDL_CreateTextureFromSurface(renderer, surface));
+}
+
+TTF_Font *Renderer::fontFor(FontSize fontSize) const
+{
+   return fonts[static_cast<int>(fontSize)];
+}
+
+std::string Renderer::shortenToFit(TTF_Font *font, const std::string &text, int maximumWidth) const
+{
+   int ellipsisWidth = 0;
+   TTF_SizeUTF8(font, kEllipsis, &ellipsisWidth, nullptr);
+   int fittingCharacters = 0;
+   TTF_MeasureUTF8(font, text.c_str(), maximumWidth - ellipsisWidth, nullptr, &fittingCharacters);
+   return firstCharacters(text, fittingCharacters) + kEllipsis;
+}
+
+Renderer::CachedText Renderer::renderText(const std::string &text, FontSize fontSize,
+                                          int maximumWidth)
+{
+   TTF_Font *font = fontFor(fontSize);
+   // Rendered in white so that any color can be applied when drawing it.
+   SurfacePointer surface(TTF_RenderUTF8_Blended(font, text.c_str(), kWhite));
+   if (surface && surface->w > maximumWidth) {
+      const std::string shortenedText = shortenToFit(font, text, maximumWidth);
+      surface.reset(TTF_RenderUTF8_Blended(font, shortenedText.c_str(), kWhite));
+   }
+
+   CachedText renderedText;
+   if (surface) {
+      renderedText.texture = createTexture(surface.get());
+      renderedText.width = surface->w;
+      renderedText.height = surface->h;
+   }
+   return renderedText;
+}
+
+const Renderer::CachedText *Renderer::findOrRenderText(const std::string &text, FontSize fontSize,
+                                                       int maximumWidth)
+{
+   const std::string cacheKey = std::to_string(static_cast<int>(fontSize)) + "/" +
+                                std::to_string(maximumWidth) + "/" + text;
+   auto cacheEntry = textCache.find(cacheKey);
+   if (cacheEntry == textCache.end()) {
+      if (OSTicksToMilliseconds(textPreparationTime) >= kTextMillisecondsPerFrame) return nullptr;
+      const OSTime startTime = OSGetSystemTime();
+      cacheEntry = textCache.emplace(cacheKey, renderText(text, fontSize, maximumWidth)).first;
+      textPreparationTime += OSGetSystemTime() - startTime;
+   }
+   cacheEntry->second.lastUsedFrame = currentFrame;
+   return &cacheEntry->second;
+}
+
+void Renderer::discardUnusedTexts()
+{
+   for (auto cacheEntry = textCache.begin(); cacheEntry != textCache.end();) {
+      const uint32_t unusedFrames = currentFrame - cacheEntry->second.lastUsedFrame;
+      cacheEntry = unusedFrames > kFramesToKeepUnusedText ? textCache.erase(cacheEntry)
+                                                          : std::next(cacheEntry);
+   }
+}
+
+} // namespace gfx

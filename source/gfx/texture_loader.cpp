@@ -1,0 +1,190 @@
+#include "texture_loader.h"
+
+#include <algorithm>
+
+#include <SDL_image.h>
+
+#include "cache/sd_cache.h"
+#include "net/http.h"
+#include "net/network.h"
+#include "platform/worker_thread.h"
+
+namespace gfx {
+
+namespace {
+
+constexpr int kWorkerCount = 4;
+constexpr int kMaximumUploadsPerFrame = 4;
+constexpr size_t kTextureMemoryLimitBytes = 32 * 1024 * 1024;
+constexpr uint64_t kFirstRetryMilliseconds = 1000;
+constexpr int kMaximumRetryDoublings = 6;
+
+std::string cachePathFor(const std::string &url)
+{
+   return std::string(cache::kImageFolder) + "/" + url.substr(url.find_last_of('/') + 1);
+}
+
+SurfacePointer decodeImage(const std::string &imageData)
+{
+   SDL_RWops *stream = SDL_RWFromConstMem(imageData.data(), (int)imageData.size());
+   const SurfacePointer image(IMG_Load_RW(stream, 1));
+   if (!image) return nullptr;
+   // The GPU format, so that the main thread does not have to convert the pixels.
+   return SurfacePointer(SDL_ConvertSurfaceFormat(image.get(), SDL_PIXELFORMAT_RGBA32, 0));
+}
+
+SurfacePointer loadImage(http::Client &client, const std::string &url)
+{
+   const std::string cachePath = cachePathFor(url);
+   std::string cachedData;
+   if (cache::readFile(cachePath, cachedData)) {
+      // A copy cut short by a power-off does not decode, and is downloaded again.
+      SurfacePointer cachedImage = decodeImage(cachedData);
+      if (cachedImage) return cachedImage;
+   }
+
+   if (!network::isConnected()) return nullptr;
+   const http::Response response = client.get(url);
+   if (!response.isSuccessful()) return nullptr;
+
+   SurfacePointer downloadedImage = decodeImage(response.body);
+   if (downloadedImage) cache::writeFile(cachePath, response.body);
+   return downloadedImage;
+}
+
+} // namespace
+
+TextureLoader::TextureLoader(Renderer &targetRenderer)
+   : renderer(targetRenderer)
+{
+   // IMG_Init is not thread-safe: it has to finish before the workers start decoding.
+   IMG_Init(IMG_INIT_PNG | IMG_INIT_JPG);
+   for (int workerIndex = 0; workerIndex < kWorkerCount; ++workerIndex) {
+      workers.emplace_back(&TextureLoader::runWorker, this);
+   }
+}
+
+TextureLoader::~TextureLoader()
+{
+   {
+      std::lock_guard<std::mutex> lock(mutex);
+      isStopping = true;
+   }
+   workAvailable.notify_all();
+   for (std::thread &worker : workers) worker.join();
+   IMG_Quit();
+}
+
+SDL_Texture *TextureLoader::find(const std::string &url)
+{
+   if (url.empty()) return nullptr;
+
+   auto entry = textures.find(url);
+   if (entry == textures.end()) {
+      missingUrls.push_back(url);
+      return nullptr;
+   }
+   entry->second.lastUsedFrame = currentFrame;
+   return entry->second.texture.get();
+}
+
+void TextureLoader::update()
+{
+   uploadDecodedImages();
+   queueMissingImages();
+   discardOldTextures();
+   ++currentFrame;
+}
+
+void TextureLoader::runWorker()
+{
+   platform::lowerCurrentThreadPriority();
+   http::Client client;
+
+   std::unique_lock<std::mutex> lock(mutex);
+   while (true) {
+      workAvailable.wait(lock, [this] { return isStopping || !queuedUrls.empty(); });
+      if (isStopping) return;
+
+      const std::string url = std::move(queuedUrls.front());
+      queuedUrls.pop_front();
+      activeUrls.insert(url);
+
+      lock.unlock();
+      SurfacePointer surface = loadImage(client, url);
+      lock.lock();
+      decodedImages.push_back({url, std::move(surface)});
+   }
+}
+
+void TextureLoader::uploadDecodedImages()
+{
+   std::vector<DecodedImage> images;
+   {
+      std::lock_guard<std::mutex> lock(mutex);
+      while (!decodedImages.empty() && images.size() < kMaximumUploadsPerFrame) {
+         activeUrls.erase(decodedImages.front().url);
+         images.push_back(std::move(decodedImages.front()));
+         decodedImages.pop_front();
+      }
+   }
+
+   for (const DecodedImage &image : images) {
+      if (!image.surface) {
+         rememberFailure(image.url);
+         continue;
+      }
+      LoadedTexture loadedTexture;
+      loadedTexture.texture = renderer.createTexture(image.surface.get());
+      loadedTexture.byteCount = (size_t)image.surface->pitch * image.surface->h;
+      loadedTexture.lastUsedFrame = currentFrame;
+      textureByteCount += loadedTexture.byteCount;
+      textures[image.url] = std::move(loadedTexture);
+      failures.erase(image.url);
+   }
+}
+
+void TextureLoader::queueMissingImages()
+{
+   std::lock_guard<std::mutex> lock(mutex);
+   queuedUrls.clear();
+   for (std::string &url : missingUrls) {
+      const bool isLoaded = textures.count(url) > 0;
+      const bool isLoading = activeUrls.count(url) > 0;
+      if (!isLoaded && !isLoading && !isWaitingToRetry(url)) {
+         queuedUrls.push_back(std::move(url));
+      }
+   }
+   missingUrls.clear();
+   if (!queuedUrls.empty()) workAvailable.notify_all();
+}
+
+void TextureLoader::discardOldTextures()
+{
+   while (textureByteCount > kTextureMemoryLimitBytes) {
+      auto oldestEntry = std::min_element(
+         textures.begin(), textures.end(), [](const auto &first, const auto &second) {
+            return first.second.lastUsedFrame < second.second.lastUsedFrame;
+         });
+      if (oldestEntry->second.lastUsedFrame == currentFrame) return;
+      textureByteCount -= oldestEntry->second.byteCount;
+      textures.erase(oldestEntry);
+   }
+}
+
+void TextureLoader::rememberFailure(const std::string &url)
+{
+   Failure &failure = failures[url];
+   // Each failure doubles the wait, so a server that is rejecting requests is not flooded.
+   const int doublings = std::min(failure.attemptCount, kMaximumRetryDoublings);
+   failure.retryMilliseconds = SDL_GetTicks64() + (kFirstRetryMilliseconds << doublings);
+   ++failure.attemptCount;
+}
+
+bool TextureLoader::isWaitingToRetry(const std::string &url) const
+{
+   const auto failure = failures.find(url);
+   return failure != failures.end() && SDL_GetTicks64() < failure->second.retryMilliseconds;
+}
+
+} // namespace gfx

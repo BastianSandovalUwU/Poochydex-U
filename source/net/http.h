@@ -2,6 +2,8 @@
 
 #include <string>
 
+#include <curl/curl.h>
+
 namespace http {
 
 struct Response {
@@ -9,14 +11,29 @@ struct Response {
    long statusCode = 0;
    std::string body;
    std::string errorMessage;
-   unsigned long elapsedMilliseconds = 0;
+
+   bool isSuccessful() const;
 };
 
 bool initialize();
 void shutdown();
 void requestAbort();
 
-// Blocking: call only from a worker thread, never from the main loop.
-Response get(const std::string &url);
+// Keeps its connection open between requests to the same host, so only the first one pays for
+// the TLS handshake. Each worker thread needs its own client.
+class Client {
+public:
+   Client();
+   ~Client();
+   Client(const Client &) = delete;
+   Client &operator=(const Client &) = delete;
+
+   // Blocking: call only from a worker thread, never from the main loop.
+   Response get(const std::string &url);
+
+private:
+   CURL *curl;
+   char errorDetail[CURL_ERROR_SIZE] = {0};
+};
 
 } // namespace http

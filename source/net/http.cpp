@@ -1,8 +1,6 @@
 #include "http.h"
 
 #include <atomic>
-#include <coreinit/time.h>
-#include <curl/curl.h>
 
 #include "cacert_pem.h"
 
@@ -13,6 +11,7 @@ namespace {
 constexpr const char *kUserAgent = "PoochydexU/0.1 (+libcurl)";
 constexpr long kConnectTimeoutSeconds = 10;
 constexpr long kTransferTimeoutSeconds = 30;
+constexpr long kStatusOk = 200;
 
 std::atomic<bool> abortRequested{false};
 
@@ -30,6 +29,11 @@ int cancelIfAbortRequested(void *, curl_off_t, curl_off_t, curl_off_t, curl_off_
 
 } // namespace
 
+bool Response::isSuccessful() const
+{
+   return completed && statusCode == kStatusOk;
+}
+
 bool initialize()
 {
    abortRequested = false;
@@ -46,23 +50,16 @@ void requestAbort()
    abortRequested = true;
 }
 
-Response get(const std::string &url)
+Client::Client()
+   : curl(curl_easy_init())
 {
-   Response response;
-   CURL *curl = curl_easy_init();
-   if (!curl) {
-      response.errorMessage = "curl_easy_init failed";
-      return response;
-   }
+   if (!curl) return;
 
    curl_blob certificateBundle{};
    certificateBundle.data = const_cast<unsigned char *>(cacert_pem);
    certificateBundle.len = cacert_pem_size;
    certificateBundle.flags = CURL_BLOB_NOCOPY;
 
-   char errorDetail[CURL_ERROR_SIZE] = {0};
-
-   curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
    curl_easy_setopt(curl, CURLOPT_ERRORBUFFER, errorDetail);
    curl_easy_setopt(curl, CURLOPT_CAINFO_BLOB, &certificateBundle);
    // devkitPro's libcurl defaults to a system certificate folder the app cannot read;
@@ -78,23 +75,39 @@ Response get(const std::string &url)
    curl_easy_setopt(curl, CURLOPT_TIMEOUT, kTransferTimeoutSeconds);
    curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, appendToBody);
-   curl_easy_setopt(curl, CURLOPT_WRITEDATA, &response.body);
    curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
    curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, cancelIfAbortRequested);
+}
 
-   OSTime startTime = OSGetTime();
-   CURLcode resultCode = curl_easy_perform(curl);
-   response.elapsedMilliseconds = (unsigned long)OSTicksToMilliseconds(OSGetTime() - startTime);
+Client::~Client()
+{
+   curl_easy_cleanup(curl);
+}
 
-   if (resultCode == CURLE_OK) {
-      response.completed = true;
-      curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &response.statusCode);
-   } else {
-      response.errorMessage = errorDetail[0] ? errorDetail : curl_easy_strerror(resultCode);
-      response.errorMessage += " [" + std::to_string((int)resultCode) + "]";
+Response Client::get(const std::string &url)
+{
+   Response response;
+   if (!curl) {
+      response.errorMessage = "curl_easy_init failed";
+      return response;
    }
 
-   curl_easy_cleanup(curl);
+   errorDetail[0] = '\0';
+   curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
+   curl_easy_setopt(curl, CURLOPT_WRITEDATA, &response.body);
+
+   CURLcode resultCode = curl_easy_perform(curl);
+   if (resultCode != CURLE_OK) {
+      response.errorMessage = errorDetail[0] ? errorDetail : curl_easy_strerror(resultCode);
+      response.errorMessage += " [" + std::to_string((int)resultCode) + "]";
+      return response;
+   }
+
+   response.completed = true;
+   curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &response.statusCode);
+   if (!response.isSuccessful()) {
+      response.errorMessage = "HTTP " + std::to_string(response.statusCode);
+   }
    return response;
 }
 
