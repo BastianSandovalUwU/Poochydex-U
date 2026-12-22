@@ -11,6 +11,7 @@
 #include "ui/pokemon_selection.h"
 #include "ui/settings.h"
 #include "ui/stats_table.h"
+#include "ui/touch_buttons.h"
 
 namespace ui {
 
@@ -18,16 +19,17 @@ namespace ui {
 class DetailScreen {
 public:
    DetailScreen(gfx::Renderer &targetRenderer, gfx::TextureLoader &imageLoader,
-                const Settings &userSettings, api::DetailLoader &pokemonDetailLoader,
-                PokemonSelection &pokemonSelection);
+                TouchButtons &screenButtons, const Settings &userSettings,
+                api::DetailLoader &pokemonDetailLoader, PokemonSelection &pokemonSelection);
 
    // Shows the selected Pokemon.
    void open();
 
-   void update(const input::Gamepad &gamepad);
+   void update(input::Gamepad &gamepad);
    void draw();
 
 private:
+   void handleTouch(input::Gamepad &gamepad);
    void requestDetails();
    void preloadNeighborModels();
    void drawHeader(const api::PokemonDetail *detail);
@@ -38,6 +40,7 @@ private:
 
    gfx::Renderer &renderer;
    gfx::TextureLoader &textureLoader;
+   TouchButtons &touchButtons;
    const Settings &settings;
    api::DetailLoader &detailLoader;
    PokemonSelection &selection;

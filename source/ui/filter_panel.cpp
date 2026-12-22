@@ -46,6 +46,12 @@ constexpr SDL_FRect kNoticeArea = {kInnerLeft, kFormsTop - kSectionGap, kInnerWi
 constexpr SDL_FRect kControlsArea = {kInnerLeft, kPanelTop + kPanelHeight - kControlsHeight,
                                      kInnerWidth, kControlsHeight};
 constexpr SDL_FRect kScreenArea = {0, 0, gfx::kScreenWidth, gfx::kScreenHeight};
+const std::vector<Control> kControls = {
+   {texts::controls::kMarkFilter, std::nullopt},
+   {texts::controls::kClearFilters, input::Action::ClearFilters},
+   {texts::controls::kClose, input::Action::Back},
+};
+
 // Darkens the list, which stays visible around the panel.
 constexpr SDL_Color kShadeColor = {0x0b, 0x0e, 0x16, 0xb0};
 
@@ -103,12 +109,19 @@ SDL_FRect toFloatArea(const SDL_Rect &area)
    return {(float)area.x, (float)area.y, (float)area.w, (float)area.h};
 }
 
+// Half of the gap around the button also counts as part of it.
+SDL_FRect touchAreaOf(int buttonIndex)
+{
+   return input::withMargin(toFloatArea(areaOf(buttonIndex)), kButtonGap / 2);
+}
+
 } // namespace
 
-FilterPanel::FilterPanel(gfx::Renderer &targetRenderer, const Settings &userSettings,
-                         const api::PokemonCatalog &pokemonCatalog,
+FilterPanel::FilterPanel(gfx::Renderer &targetRenderer, TouchButtons &screenButtons,
+                         const Settings &userSettings, const api::PokemonCatalog &pokemonCatalog,
                          PokemonSelection &pokemonSelection)
    : renderer(targetRenderer),
+     touchButtons(screenButtons),
      settings(userSettings),
      catalog(pokemonCatalog),
      selection(pokemonSelection),
@@ -121,10 +134,11 @@ FilterPanel::FilterPanel(gfx::Renderer &targetRenderer, const Settings &userSett
 {
 }
 
-void FilterPanel::update(const input::Gamepad &gamepad)
+void FilterPanel::update(input::Gamepad &gamepad)
 {
    using input::Action;
    moveFocus(gamepad);
+   handleTouch(gamepad);
    if (gamepad.isPressed(Action::MarkFilter)) toggleFocusedButton();
    if (gamepad.isPressed(Action::ClearFilters)) selection.setFilter({});
 }
@@ -144,6 +158,20 @@ void FilterPanel::moveFocus(const input::Gamepad &gamepad)
    }
 }
 
+void FilterPanel::handleTouch(input::Gamepad &gamepad)
+{
+   const input::TouchScreen &touchScreen = gamepad.touchScreen();
+   for (int buttonIndex = 0; buttonIndex < kButtonCount; ++buttonIndex) {
+      const SDL_FRect touchArea = touchAreaOf(buttonIndex);
+      const bool isTapped = touchScreen.isTapped(touchArea);
+      if (isTapped || touchScreen.isPressed(touchArea)) focusedButton = buttonIndex;
+      if (isTapped) gamepad.press(input::Action::MarkFilter);
+   }
+   const bool isOutsideTapped =
+      touchScreen.isTapped(kScreenArea) && !touchScreen.isTapped(kPanelArea);
+   if (isOutsideTapped) gamepad.press(input::Action::Back);
+}
+
 void FilterPanel::toggleFocusedButton()
 {
    PokemonFilter filter = selection.filter();
@@ -158,6 +186,8 @@ void FilterPanel::toggleFocusedButton()
 void FilterPanel::draw()
 {
    const localization::Language language = settings.language();
+   // The panel covers the controls of the list.
+   touchButtons.clear();
    renderer.fillRect(kScreenArea, kShadeColor);
    renderer.drawTexture(panelBackground.get(), kPanelArea, kPanelColor);
    renderer.drawText(texts::kFilterTitle.in(language), kTitleArea, gfx::FontSize::Large,
@@ -181,8 +211,7 @@ void FilterPanel::draw()
       renderer.drawText(texts::kFormsNotLoaded.in(language), kNoticeArea, gfx::FontSize::Small,
                         kWarningColor, gfx::TextAlignment::Center);
    }
-   renderer.drawText(texts::kFilterControls.in(language), kControlsArea, gfx::FontSize::Small,
-                     kSecondaryTextColor, gfx::TextAlignment::Center);
+   touchButtons.draw(kControls, language, kControlsArea, gfx::TextAlignment::Center);
 }
 
 void FilterPanel::drawFocus(const SDL_FRect &buttonArea)

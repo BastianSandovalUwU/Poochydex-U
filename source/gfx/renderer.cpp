@@ -151,6 +151,12 @@ float Renderer::drawText(const std::string &text, const SDL_FRect &area, FontSiz
    return textArea.w;
 }
 
+float Renderer::measureText(const std::string &text, FontSize fontSize)
+{
+   const CachedText *cachedText = findOrRenderText(text, {fontSize, kScreenWidth, 0});
+   return cachedText ? cachedText->width : 0;
+}
+
 void Renderer::drawParagraph(const std::string &text, const SDL_FRect &area, FontSize fontSize,
                              SDL_Color color)
 {

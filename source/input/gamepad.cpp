@@ -1,7 +1,11 @@
 #include "gamepad.h"
 
+#include <algorithm>
+
 #include <SDL.h>
 #include <vpad/input.h>
+
+#include "gfx/renderer.h"
 
 namespace input {
 
@@ -34,9 +38,24 @@ constexpr ActionButtons kActionButtons[] = {
    {Action::ClearFilters, VPAD_BUTTON_Y},
 };
 
+// Empty when nothing touches the screen.
+std::optional<SDL_FPoint> readTouchedPoint(const VPADStatus &status,
+                                           const std::optional<SDL_FPoint> &previousPoint)
+{
+   if (!status.tpNormal.touched) return std::nullopt;
+   // The position is not accurate when the finger is arriving or leaving.
+   if (status.tpNormal.validity != VPAD_VALID) return previousPoint;
+
+   static_assert(gfx::kScreenWidth == 1280 && gfx::kScreenHeight == 720);
+   VPADTouchData touch;
+   VPADGetTPCalibratedPointEx(VPAD_CHAN_0, VPAD_TP_1280X720, &touch, &status.tpNormal);
+   return SDL_FPoint{(float)std::clamp<int>((int16_t)touch.x, 0, gfx::kScreenWidth - 1),
+                     (float)std::clamp<int>((int16_t)touch.y, 0, gfx::kScreenHeight - 1)};
+}
+
 } // namespace
 
-void Gamepad::update()
+void Gamepad::update(float elapsedSeconds)
 {
    VPADStatus status;
    VPADReadError readError;
@@ -46,9 +65,12 @@ void Gamepad::update()
    if (readError == VPAD_READ_SUCCESS) {
       heldButtons = status.hold;
       pressedButtons = status.trigger;
+      touchedPoint = readTouchedPoint(status, touchedPoint);
    } else if (readError != VPAD_READ_NO_SAMPLES) {
       heldButtons = 0;
+      touchedPoint.reset();
    }
+   touches.update(touchedPoint, elapsedSeconds);
 
    const uint64_t currentMilliseconds = SDL_GetTicks64();
    for (const ActionButtons &entry : kActionButtons) {
@@ -73,6 +95,21 @@ bool Gamepad::isPressedOrRepeated(Action action) const
 {
    const ActionState &state = stateOf(action);
    return state.isPressed || state.isRepeated;
+}
+
+void Gamepad::press(Action action)
+{
+   stateOf(action).isPressed = true;
+}
+
+const TouchScreen &Gamepad::touchScreen() const
+{
+   return touches;
+}
+
+void Gamepad::discardTouch()
+{
+   touches.discard();
 }
 
 Gamepad::ActionState &Gamepad::stateOf(Action action)

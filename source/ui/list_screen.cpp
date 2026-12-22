@@ -23,13 +23,16 @@ constexpr int kGridHeight = kRowHeight * kVisibleRowCount;
 static_assert(kHeaderHeight + kGridHeight == kFooterTop);
 static_assert(kColumnWidth * kColumnCount - kCardGap == kContentWidth);
 constexpr SDL_Rect kGridClipArea = {0, kHeaderHeight, gfx::kScreenWidth, kGridHeight};
-
-constexpr float kScrollSpeed = 14;
-constexpr float kScrollSnapDistance = 0.5f;
+constexpr SDL_FRect kGridTouchArea = {0, kHeaderHeight, gfx::kScreenWidth, kGridHeight};
+constexpr float kFirstRowTop = kHeaderHeight + kCardGap / 2;
 
 constexpr float kScrollBarWidth = 6;
 constexpr float kScrollBarLeft = gfx::kScreenWidth - 28;
 constexpr float kScrollBarMinimumHeight = 32;
+constexpr SDL_FRect kScrollBarTrack = {kScrollBarLeft, kFirstRowTop, kScrollBarWidth,
+                                       kGridHeight - kCardGap};
+// The bar is too thin for a finger.
+constexpr float kScrollBarTouchMargin = 24;
 
 // Space on the right of the header for the position of the selected Pokemon.
 constexpr float kPositionWidth = 116;
@@ -38,6 +41,15 @@ constexpr SDL_FRect kStatusArea = {kContentLeft, 0, kContentWidth - kPositionWid
                                    kHeaderHeight};
 // Puts the filters on the same baseline as the title, which has a bigger font.
 constexpr float kFilterSummaryDrop = 5;
+
+const std::vector<Control> kControls = {
+   {texts::controls::kOpen, std::nullopt},
+   {texts::controls::kFilters, input::Action::OpenFilters},
+   {texts::controls::kMove, std::nullopt},
+   {texts::controls::kPage, std::nullopt},
+   {texts::controls::kLanguage, input::Action::ToggleLanguage},
+   {texts::controls::kExit, std::nullopt},
+};
 
 constexpr float kSpinnerTop = 260;
 constexpr SDL_FRect kMessageArea = {kContentLeft, 380, kContentWidth, 40};
@@ -73,33 +85,44 @@ std::string summarize(const PokemonFilter &filter, localization::Language langua
 } // namespace
 
 ListScreen::ListScreen(gfx::Renderer &targetRenderer, gfx::TextureLoader &iconLoader,
-                       const Settings &userSettings, api::PokemonCatalog &pokemonCatalog,
-                       PokemonSelection &pokemonSelection)
+                       TouchButtons &screenButtons, const Settings &userSettings,
+                       api::PokemonCatalog &pokemonCatalog, PokemonSelection &pokemonSelection)
    : renderer(targetRenderer),
      textureLoader(iconLoader),
+     touchButtons(screenButtons),
      settings(userSettings),
      catalog(pokemonCatalog),
      selection(pokemonSelection),
      pokemonCard(targetRenderer, iconLoader),
-     loadingSpinner(targetRenderer)
+     loadingSpinner(targetRenderer),
+     scroll(kRowHeight, kVisibleRowCount)
 {
 }
 
 void ListScreen::open()
 {
-   followSelection();
-   scrollOffset = firstVisibleRow * kRowHeight;
+   scroll.setRowCount(rowCount());
+   scroll.showRow(selectedRow());
+   scroll.finish();
 }
 
-void ListScreen::update(const input::Gamepad &gamepad, float elapsedSeconds)
+void ListScreen::update(input::Gamepad &gamepad, float elapsedSeconds)
 {
    const bool canRetry = catalog.status() == api::CatalogStatus::Failed;
    if (canRetry && gamepad.isPressed(input::Action::Retry)) catalog.startLoading();
    if (selection.isEmpty()) return;
 
+   scroll.setRowCount(rowCount());
+   const int previousIndex = selection.index();
    handleNavigation(gamepad);
-   followSelection();
-   animateScroll(elapsedSeconds);
+   const bool hasNavigated = selection.index() != previousIndex;
+   const bool isTouched = handleTouch(gamepad);
+
+   // The buttons move the selection and the list follows it. With the finger it is the opposite.
+   const bool isMovedByFinger = isTouched || (scroll.isGliding() && !hasNavigated);
+   if (!isMovedByFinger) scroll.showRow(selectedRow());
+   if (!isTouched) scroll.update(elapsedSeconds);
+   if (isMovedByFinger) selectVisibleRow();
 }
 
 void ListScreen::handleNavigation(const input::Gamepad &gamepad)
@@ -123,25 +146,63 @@ void ListScreen::handleNavigation(const input::Gamepad &gamepad)
 void ListScreen::movePage(int pageCount)
 {
    const int movedRows = pageCount * kVisibleRowCount;
-   firstVisibleRow = std::clamp(firstVisibleRow + movedRows, 0, lastFirstVisibleRow());
+   scroll.moveRows(movedRows);
    selection.select(selection.index() + movedRows * kColumnCount);
 }
 
-void ListScreen::followSelection()
+// Returns true while the finger is on the grid.
+bool ListScreen::handleTouch(input::Gamepad &gamepad)
 {
-   firstVisibleRow =
-      std::clamp(firstVisibleRow, selectedRow() - kVisibleRowCount + 1, selectedRow());
-   firstVisibleRow = std::min(firstVisibleRow, lastFirstVisibleRow());
+   const input::TouchScreen &touchScreen = gamepad.touchScreen();
+   if (touchScreen.isStarted(kGridTouchArea)) {
+      isScrollBarHeld =
+         touchScreen.isStarted(input::withMargin(scrollBarThumb(), kScrollBarTouchMargin));
+      isStoppingScroll = scroll.isGliding();
+   }
+   if (touchScreen.isHeld(kGridTouchArea)) {
+      dragList(touchScreen.movement().y);
+      return true;
+   }
+   if (touchScreen.isReleased(kGridTouchArea)) {
+      scroll.release(isScrollBarHeld ? 0 : -touchScreen.speed().y);
+   }
+   if (touchScreen.isTapped(kGridTouchArea) && !isScrollBarHeld && !isStoppingScroll) {
+      tapCard(touchScreen.startPoint(), gamepad);
+   }
+   isScrollBarHeld = false;
+   return false;
 }
 
-void ListScreen::animateScroll(float elapsedSeconds)
+// The rows move with the finger, and with the scroll bar they go the other way.
+void ListScreen::dragList(float distance)
 {
-   const float remainingDistance = firstVisibleRow * kRowHeight - scrollOffset;
-   if (std::fabs(remainingDistance) < kScrollSnapDistance) {
-      scrollOffset = firstVisibleRow * kRowHeight;
+   if (!isScrollBarHeld) {
+      scroll.drag(-distance);
       return;
    }
-   scrollOffset += remainingDistance * (1 - std::exp(-kScrollSpeed * elapsedSeconds));
+   const float freeTrackHeight = kScrollBarTrack.h - scrollBarThumb().h;
+   scroll.drag(distance * scroll.maximumOffset() / freeTrackHeight);
+}
+
+// Half of the gap around each card also counts as part of it.
+void ListScreen::tapCard(const SDL_FPoint &point, input::Gamepad &gamepad)
+{
+   const int column = (int)std::floor((point.x - kContentLeft + kCardGap / 2) / kColumnWidth);
+   const int row = (int)((point.y - kHeaderHeight + scroll.offset()) / kRowHeight);
+   const int pokemonIndex = row * kColumnCount + column;
+   if (column < 0 || column >= kColumnCount || pokemonIndex >= selection.count()) return;
+
+   selection.select(pokemonIndex);
+   scroll.showRow(row);
+   gamepad.press(input::Action::Open);
+}
+
+// Keeps the column of the selected Pokemon.
+void ListScreen::selectVisibleRow()
+{
+   const int firstRow = scroll.firstRow();
+   const int visibleRow = std::clamp(selectedRow(), firstRow, firstRow + kVisibleRowCount - 1);
+   selection.select(selection.index() + (visibleRow - selectedRow()) * kColumnCount);
 }
 
 int ListScreen::rowCount() const
@@ -154,9 +215,15 @@ int ListScreen::selectedRow() const
    return selection.index() / kColumnCount;
 }
 
-int ListScreen::lastFirstVisibleRow() const
+// Empty when all the rows fit on the screen.
+SDL_FRect ListScreen::scrollBarThumb() const
 {
-   return std::max(rowCount() - kVisibleRowCount, 0);
+   if (scroll.maximumOffset() <= 0) return {};
+   SDL_FRect thumb = kScrollBarTrack;
+   thumb.h = std::max(thumb.h * kGridHeight / (scroll.maximumOffset() + kGridHeight),
+                      kScrollBarMinimumHeight);
+   thumb.y += (kScrollBarTrack.h - thumb.h) * scroll.offset() / scroll.maximumOffset();
+   return thumb;
 }
 
 void ListScreen::draw()
@@ -183,7 +250,7 @@ void ListScreen::drawEmptyState()
 {
    const localization::Language language = settings.language();
    if (catalog.status() == api::CatalogStatus::Failed) {
-      drawFailureMessage(renderer, catalog.failure(), language, kFailureArea);
+      drawFailureMessage(renderer, touchButtons, catalog.failure(), language, kFailureArea);
       return;
    }
    loadingSpinner.draw((gfx::kScreenWidth - LoadingSpinner::kSize) / 2.0f, kSpinnerTop);
@@ -193,12 +260,12 @@ void ListScreen::drawEmptyState()
 
 void ListScreen::drawGrid()
 {
-   const int scrolledPixels = (int)std::lround(scrollOffset);
+   const int scrolledPixels = (int)std::lround(scroll.offset());
    const int firstRow = scrolledPixels / kRowHeight;
    const int lastRow = std::min((scrolledPixels + kGridHeight - 1) / kRowHeight, rowCount() - 1);
 
    for (int row = firstRow; row <= lastRow; ++row) {
-      drawRow(row, kHeaderHeight + kCardGap / 2 + row * kRowHeight - scrolledPixels);
+      drawRow(row, kFirstRowTop + row * kRowHeight - scrolledPixels);
    }
    requestIcons(lastRow + 1);
    requestIcons(firstRow - 1);
@@ -227,16 +294,9 @@ void ListScreen::requestIcons(int row)
 
 void ListScreen::drawScrollBar()
 {
-   const float contentHeight = rowCount() * kRowHeight;
-   if (contentHeight <= kGridHeight) return;
-
-   const SDL_FRect track = {kScrollBarLeft, kHeaderHeight + kCardGap / 2, kScrollBarWidth,
-                            kGridHeight - kCardGap};
-   SDL_FRect thumb = track;
-   thumb.h = std::max(track.h * kGridHeight / contentHeight, kScrollBarMinimumHeight);
-   thumb.y += (track.h - thumb.h) * scrollOffset / (contentHeight - kGridHeight);
-   renderer.fillRect(track, kPanelColor);
-   renderer.fillRect(thumb, kSecondaryTextColor);
+   if (scroll.maximumOffset() <= 0) return;
+   renderer.fillRect(kScrollBarTrack, kPanelColor);
+   renderer.fillRect(scrollBarThumb(), isScrollBarHeld ? kTextColor : kSecondaryTextColor);
 }
 
 void ListScreen::drawHeader()
@@ -266,8 +326,8 @@ float ListScreen::drawStatus()
                                gfx::TextAlignment::Right);
    }
    if (status == api::CatalogStatus::Failed) {
-      return renderer.drawText(texts::kSavedList.in(language), kStatusArea, gfx::FontSize::Small,
-                               kWarningColor, gfx::TextAlignment::Right);
+      return touchButtons.draw({{texts::kSavedList, input::Action::Retry}}, language, kStatusArea,
+                               gfx::TextAlignment::Right, kWarningColor);
    }
    return 0;
 }
@@ -275,7 +335,7 @@ float ListScreen::drawStatus()
 void ListScreen::drawFooter()
 {
    const localization::Language language = settings.language();
-   drawFooterBar(renderer, texts::kListControls.in(language));
+   drawFooterBar(renderer, touchButtons, kControls, language);
    if (selection.isEmpty()) return;
 
    const api::PokemonSummary &pokemon = selection.selected();

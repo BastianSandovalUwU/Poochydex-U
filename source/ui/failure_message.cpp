@@ -23,8 +23,9 @@ const localization::Text &explanationOf(api::FailureReason reason)
 
 } // namespace
 
-void drawFailureMessage(gfx::Renderer &renderer, const api::LoadFailure &failure,
-                        localization::Language language, const SDL_FRect &area)
+void drawFailureMessage(gfx::Renderer &renderer, TouchButtons &touchButtons,
+                        const api::LoadFailure &failure, localization::Language language,
+                        const SDL_FRect &area)
 {
    const int lineCount = failure.technicalDetail.empty() ? 2 : 3;
    SDL_FRect line = {area.x, area.y + (area.h - kLineHeight * lineCount) / 2, area.w, kLineHeight};
@@ -36,7 +37,7 @@ void drawFailureMessage(gfx::Renderer &renderer, const api::LoadFailure &failure
                         gfx::TextAlignment::Center);
    }
    line.y += kLineHeight;
-   renderer.drawText(texts::kRetry.in(language), line, gfx::FontSize::Medium, kTextColor,
+   touchButtons.draw({{texts::kRetry, input::Action::Retry}}, language, line,
                      gfx::TextAlignment::Center);
 }
 

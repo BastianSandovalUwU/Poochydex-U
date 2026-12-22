@@ -41,6 +41,7 @@ Native Wii U port of the Poochydex web app (Angular). C++17 homebrew built with 
 
 - **Never block the main loop.** Every network call (`http::Client::get`) runs on a worker thread; the main loop only draws and services `WHBProcIsRunning()` (HOME button).
 - Only the main thread may use `gfx::Renderer` and create textures. Skip frames while `isVisible()` is false: SDL discards texture uploads while the HOME menu is open.
+- **Touching something is the same as pressing its button:** the screens call `Gamepad::press(Action)` and handle the action in one place. A control written on the screen is drawn with `ui::TouchButtons`, which does it on its own.
 - On-screen text is UTF-8 and is drawn with `Renderer::drawText`. The WHB console only shows startup errors, in plain ASCII.
 - HTTPS: root certificates (`data/cacert.pem`, Mozilla bundle) are embedded in the executable. **Do not remove** `CURLOPT_CAPATH = nullptr` in `source/net/http.cpp`: devkitPro's libcurl defaults to a system folder the app cannot read, which fails with `CURLE_SSL_CACERT_BADFILE` (77).
 - Compressed responses: only gzip (`CURLOPT_ACCEPT_ENCODING` in `source/net/http.cpp`). **Do not ask for Brotli:** Cemu's recompiler breaks devkitPro's decoder, and correct responses fail now and then with `CURLE_BAD_CONTENT_ENCODING` (61). It stays linked only because libcurl needs it.
@@ -67,7 +68,8 @@ source/
   gfx/texture_loader.{h,cpp}  image URL -> texture, with worker threads and SD cache
   gfx/shapes.{h,cpp}          rounded rectangles painted into textures
   gfx/pointers.h              unique_ptr for SDL surfaces and textures
-  input/gamepad.{h,cpp}       GamePad buttons as actions, with repeat
+  input/gamepad.{h,cpp}       GamePad buttons as actions, with repeat; reads the touch panel
+  input/touch_screen.{h,cpp}  what the finger does as gestures: tap, drag, swipe
   localization/language.h     the languages and the texts that exist in both
   localization/texts.h        everything the app says, in both languages
   localization/names.{h,cpp}  official names of Pokémon, forms, games, and types
@@ -80,8 +82,10 @@ source/
                               the screens
   ui/settings.{h,cpp}         the choices of the user, saved on the SD card
   ui/list_screen.{h,cpp}      the list; each card is a ui/pokemon_card
+  ui/row_scroll.{h,cpp}       position of the list: follows the buttons or the finger
   ui/filter_panel.{h,cpp}     the panel over the list, with a button for each filter
   ui/detail_screen.{h,cpp}    the detail; its parts are ui/detail_card and ui/stats_table
+  ui/touch_buttons.{h,cpp}    the controls written on the screen, which can be touched
   ui/                         shared parts: bars, Poké Ball card, type badges, spinner, labels,
                               failure message, colors of the forms, theme
 data/cacert.pem       embedded root certificates (refresh from https://curl.se/ca/cacert.pem)
@@ -101,5 +105,5 @@ Summary only; details in [PLAN.md](PLAN.md).
 - [x] **Phase 0**: HTTPS + JSON in a console against all three hosts.
 - [x] **Phase 1**: SDL2 list (grid, icons loaded in the background, cache in `fs:/vol/external01/poochydex/`). Checked in Cemu; real hardware pending.
 - [x] **Phase 2**: detail screen (Home model, shiny, types, abilities, stats, Pokédex entry). Checked in Cemu; real hardware pending.
-- [ ] **Phase 3**: filters, es/en language toggle, touchscreen, dual screen, evolution chain. The language toggle and the filters are done and checked in Cemu.
+- [ ] **Phase 3**: filters, es/en language toggle, touchscreen, dual screen, evolution chain. The language toggle, the filters, and the touchscreen are done and checked in Cemu.
 - Out of scope for now: moves, locations, cries, camera, login, hunts, music, profile.

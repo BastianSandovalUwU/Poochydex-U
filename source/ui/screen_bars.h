@@ -1,7 +1,11 @@
 #pragma once
 
+#include <vector>
+
 #include "gfx/renderer.h"
+#include "localization/language.h"
 #include "ui/pokemon_selection.h"
+#include "ui/touch_buttons.h"
 
 // The bars at the top and at the bottom that all the screens have.
 namespace ui {
@@ -18,7 +22,8 @@ constexpr SDL_FRect kFooterContentArea = {kContentLeft, kFooterTop, kContentWidt
 // With the position of the selected Pokemon on the right.
 void drawHeaderBar(gfx::Renderer &renderer, const PokemonSelection &selection);
 
-// With the available buttons on the right.
-void drawFooterBar(gfx::Renderer &renderer, const char *controls);
+// With the available controls on the right.
+void drawFooterBar(gfx::Renderer &renderer, TouchButtons &touchButtons,
+                   const std::vector<Control> &controls, localization::Language language);
 
 } // namespace ui

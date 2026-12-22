@@ -15,11 +15,11 @@ void drawHeaderBar(gfx::Renderer &renderer, const PokemonSelection &selection)
                      gfx::TextAlignment::Right);
 }
 
-void drawFooterBar(gfx::Renderer &renderer, const char *controls)
+void drawFooterBar(gfx::Renderer &renderer, TouchButtons &touchButtons,
+                   const std::vector<Control> &controls, localization::Language language)
 {
    renderer.fillRect({0, kFooterTop, gfx::kScreenWidth, kFooterHeight}, kPanelColor);
-   renderer.drawText(controls, kFooterContentArea, gfx::FontSize::Small, kSecondaryTextColor,
-                     gfx::TextAlignment::Right);
+   touchButtons.draw(controls, language, kFooterContentArea, gfx::TextAlignment::Right);
 }
 
 } // namespace ui

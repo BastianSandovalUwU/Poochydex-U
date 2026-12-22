@@ -182,7 +182,7 @@ Still to check on real hardware:
 
 - [x] es / en language toggle. Checked in Cemu; real hardware pending.
 - [x] Generation and form filters (same rules as the Angular filter, section 2). Checked in Cemu; real hardware pending.
-- [ ] Touchscreen on the GamePad.
+- [x] Touchscreen on the GamePad. Checked in Cemu; real hardware pending.
 - [ ] Dual screen: list on the GamePad, detail on the TV.
 - [ ] Evolution chain (`evolution_chain.url` from the species).
 - [ ] Wiimote / Pro Controller support.
@@ -271,6 +271,43 @@ When the Poochydex API adds forms, they appear on their own. Two tables may need
 
 Still to check on real hardware:
 - That the panel and the list with all the forms keep the 60 fps.
+
+### Touchscreen
+
+Goal: use the whole app with the finger or the stylus, without losing anything of the buttons.
+
+What it does:
+- **List:** tapping a card opens it, like in the web app. Dragging moves the list, which goes on after a quick movement and always stops at a whole row. A tap stops it. The bar on the right goes through the whole list.
+- **Filters:** tapping a filter marks or unmarks it, and tapping outside the panel closes it.
+- **Detail:** swiping changes the Pokémon, and tapping the picture changes between normal and shiny.
+- The controls that can be touched look like buttons, also the ones to try again after a failure.
+
+Decisions:
+- **Touching something presses its button** (`Gamepad::press`), so each action is written only once.
+- **Each touch belongs to the place where it began.** It is a tap until it moves 20 px (2 mm on the GamePad).
+- **With the buttons, the list follows the selection; with the finger, the selection follows the list.** It keeps its column and stays on the visible rows, so the D-pad goes on from there.
+- **The scroll bar only moves when the touch begins on its thumb**, to avoid jumping by accident.
+- **A touch is ignored until the finger lifts** when the HOME menu opens in the middle of it, or when it began on another screen.
+- **The panel is read with VPAD** (`tpNormal` and its calibration), because SDL only does it for an open joystick. Samples marked as not valid, common when the finger arrives or leaves, keep the previous position.
+
+Checks (2026-12-22):
+
+| Check | Result |
+|-------|--------|
+| Moving through the list with the buttons, compared with the previous version | Same selection and scroll in 89,934 frames |
+| 3,579 simulated taps on the cards and the gaps between them | Each one opens the card under it |
+| Drags, quick movements, and scroll bar, in lists of 22 to 1191 Pokémon | The cards do not slip from the finger, and the list always stops at a whole row |
+| Five random sessions with touches, buttons, and the HOME menu, looking for memory errors and undefined behavior | None |
+| Every gesture and most of the buttons, in Cemu 2.6, in both languages | Correct, with the calibration of the emulator |
+| Quick movements through the 1191 cards, in Cemu 2.6 | 60 fps |
+| List visible, from the SD card | 0.35 s after SDL starts (0.33 s before): one more frame, because the footer has more texts |
+
+The touches were simulated: nobody has used a mouse or a real panel yet.
+
+Still to check on real hardware:
+- The precision of the panel, above all when the finger lifts after a quick movement.
+- That the buttons at the bottom are comfortable: they are about 5 mm high, fine for the stylus and tight for a finger. That is why the most common actions also have a gesture.
+- That the list keeps the 60 fps while it moves.
 
 ## 9. Open questions
 

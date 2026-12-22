@@ -64,6 +64,10 @@ public:
    float drawText(const std::string &text, const SDL_FRect &area, FontSize fontSize,
                   SDL_Color color, TextAlignment alignment = TextAlignment::Left);
 
+   // The width of the text when it is drawn in an area as wide as the screen, or zero when it was
+   // left for the next frames.
+   float measureText(const std::string &text, FontSize fontSize);
+
    // Starts at the top left corner of the area and takes as many lines as it needs. When it does
    // not fit in the area, it is drawn with a smaller font.
    void drawParagraph(const std::string &text, const SDL_FRect &area, FontSize fontSize,

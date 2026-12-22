@@ -65,6 +65,7 @@ target_sources(${PROJECT_NAME} PRIVATE
 	source/gfx/shapes.cpp
 	source/gfx/texture_loader.cpp
 	source/input/gamepad.cpp
+	source/input/touch_screen.cpp
 	source/localization/names.cpp
 	source/net/http.cpp
 	source/net/network.cpp
@@ -81,8 +82,10 @@ target_sources(${PROJECT_NAME} PRIVATE
 	source/ui/pokemon_filter.cpp
 	source/ui/pokemon_labels.cpp
 	source/ui/pokemon_selection.cpp
+	source/ui/row_scroll.cpp
 	source/ui/screen_bars.cpp
 	source/ui/settings.cpp
 	source/ui/stats_table.cpp
+	source/ui/touch_buttons.cpp
 	source/ui/type_badges.cpp
 )

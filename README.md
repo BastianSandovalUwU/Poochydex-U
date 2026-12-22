@@ -13,7 +13,8 @@
 | 2 | Detail screen: Home model, shiny, types, abilities, stats, and Pokédex entry | ✅ Works in Cemu, real hardware pending |
 | 3 | Spanish / English toggle | ✅ Works in Cemu, real hardware pending |
 | 3 | Generation and form filters | ✅ Works in Cemu, real hardware pending |
-| 3 | Touchscreen, dual screen, evolution chain | ⏳ Pending |
+| 3 | Touchscreen | ✅ Works in Cemu, real hardware pending |
+| 3 | Dual screen, evolution chain | ⏳ Pending |
 
 The app opens on the list of all 1025 Pokémon, and each one has its own detail screen. The filters reduce the list to some generations, and add the Alola, Galar, Paldea, Hisui, Gigantamax, and Mega forms to it. Everything is saved on the SD card (`SD:/poochydex/`), so what has already been seen loads right away and also works offline.
 
@@ -30,6 +31,16 @@ It starts in Spanish. The + button switches between Spanish and English at any t
 | ZL / ZR | | | Previous / next Pokémon |
 | + | Spanish / English | Spanish / English | Spanish / English |
 | HOME | Exit | Exit | Exit |
+
+Everything can also be done on the touchscreen of the GamePad, except exiting:
+
+| Gesture | In the list | In the filters | In the detail screen |
+|---------|-------------|----------------|----------------------|
+| Tap | Open that Pokémon | Mark or unmark that filter; outside the panel, close it | On the picture: normal / shiny |
+| Drag up or down | Move the list. The bar on the right goes through it faster | | |
+| Swipe left / right | | | Next / previous Pokémon |
+
+The controls at the bottom that look like buttons can be tapped too.
 
 ## Requirements
 
@@ -60,7 +71,7 @@ This produces `build/poochydex_u.wuhb`.
 WIILOAD=tcp:<Wii U IP address> wiiload build/poochydex_u.wuhb
 ```
 
-**On Cemu:** use *File → Load* and select `build/poochydex_u.wuhb`. Networking must be enabled in the emulator, and a *Wii U GamePad* must be set up in *Options → Input settings*.
+**On Cemu:** use *File → Load* and select `build/poochydex_u.wuhb`. Networking must be enabled in the emulator, and a *Wii U GamePad* must be set up in *Options → Input settings*. The left mouse button works as a finger on the touchscreen.
 
 The console or emulator needs internet access and the **correct date and time**; otherwise HTTPS certificate validation fails.
 
@@ -72,7 +83,7 @@ source/
   api/                Poochydex API and PokéAPI: requests, parsing, and background loading
   cache/              files saved on the SD card
   gfx/                SDL2 window, text, shapes, and background image loading
-  input/              GamePad
+  input/              GamePad buttons and touchscreen
   localization/       on-screen texts and official names, in Spanish and English
   net/                internet connection and HTTPS client built on libcurl
   platform/           worker thread priority

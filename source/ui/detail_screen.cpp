@@ -27,6 +27,19 @@ constexpr SDL_FRect kEntryArea = {kPanelLeft, kAbilitiesArea.y + kAbilitiesHeigh
 static_assert(kEntryArea.y + kEntryHeight == kContentTop + DetailCard::kHeight);
 static_assert(kContentTop + DetailCard::kHeight + kGap == kFooterTop);
 
+constexpr SDL_FRect kCardArea = {kContentLeft, kContentTop, DetailCard::kWidth,
+                                 DetailCard::kHeight};
+constexpr SDL_FRect kSwipeArea = {0, kHeaderHeight, gfx::kScreenWidth, kFooterTop - kHeaderHeight};
+
+const std::vector<Control> kControls = {
+   {texts::controls::kPrevious, input::Action::PreviousPokemon},
+   {texts::controls::kNext, input::Action::NextPokemon},
+   {texts::controls::kShiny, input::Action::ToggleShiny},
+   {texts::controls::kLanguage, input::Action::ToggleLanguage},
+   {texts::controls::kBack, input::Action::Back},
+   {texts::controls::kExit, std::nullopt},
+};
+
 constexpr float kPanelPadding = 20;
 constexpr float kPanelLabelTop = 12;
 constexpr float kPanelLabelHeight = 26;
@@ -53,10 +66,12 @@ std::string abilityLabel(const api::PokemonAbility &ability, localization::Langu
 } // namespace
 
 DetailScreen::DetailScreen(gfx::Renderer &targetRenderer, gfx::TextureLoader &imageLoader,
-                           const Settings &userSettings, api::DetailLoader &pokemonDetailLoader,
+                           TouchButtons &screenButtons, const Settings &userSettings,
+                           api::DetailLoader &pokemonDetailLoader,
                            PokemonSelection &pokemonSelection)
    : renderer(targetRenderer),
      textureLoader(imageLoader),
+     touchButtons(screenButtons),
      settings(userSettings),
      detailLoader(pokemonDetailLoader),
      selection(pokemonSelection),
@@ -76,9 +91,10 @@ void DetailScreen::open()
    requestDetails();
 }
 
-void DetailScreen::update(const input::Gamepad &gamepad)
+void DetailScreen::update(input::Gamepad &gamepad)
 {
    using input::Action;
+   handleTouch(gamepad);
    int distance = 0;
    if (gamepad.isPressedOrRepeated(Action::PreviousPokemon)) --distance;
    if (gamepad.isPressedOrRepeated(Action::NextPokemon)) ++distance;
@@ -91,6 +107,15 @@ void DetailScreen::update(const input::Gamepad &gamepad)
       requestMilliseconds = SDL_GetTicks64();
       detailLoader.retry();
    }
+}
+
+void DetailScreen::handleTouch(input::Gamepad &gamepad)
+{
+   using input::Action;
+   const input::TouchScreen &touchScreen = gamepad.touchScreen();
+   if (touchScreen.isSwipedRight(kSwipeArea)) gamepad.press(Action::PreviousPokemon);
+   if (touchScreen.isSwipedLeft(kSwipeArea)) gamepad.press(Action::NextPokemon);
+   if (touchScreen.isTapped(kCardArea)) gamepad.press(Action::ToggleShiny);
 }
 
 void DetailScreen::requestDetails()
@@ -121,8 +146,8 @@ void DetailScreen::draw()
    const localization::Language language = settings.language();
    const api::PokemonDetail *detail = detailLoader.find(selection.selected().pokeApiName);
    drawHeader(detail);
-   drawFooterBar(renderer, texts::kDetailControls.in(language));
-   detailCard.draw(selection.selected(), detail, language, isShiny, kContentLeft, kContentTop);
+   drawFooterBar(renderer, touchButtons, kControls, language);
+   detailCard.draw(selection.selected(), detail, language, isShiny, kCardArea.x, kCardArea.y);
    preloadNeighborModels();
    drawPanels();
    if (!detail) {
@@ -165,7 +190,7 @@ void DetailScreen::drawPendingState()
 {
    const std::optional<api::LoadFailure> failure = detailLoader.failure(requestedName);
    if (failure) {
-      drawFailureMessage(renderer, *failure, settings.language(), kStatsArea);
+      drawFailureMessage(renderer, touchButtons, *failure, settings.language(), kStatsArea);
       return;
    }
    if (SDL_GetTicks64() - requestMilliseconds < kSpinnerDelayMilliseconds) return;

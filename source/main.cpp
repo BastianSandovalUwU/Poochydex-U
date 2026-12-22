@@ -43,7 +43,7 @@ void runMainLoop(gfx::Renderer &renderer)
          (currentMilliseconds - previousMilliseconds) / kMillisecondsPerSecond;
       previousMilliseconds = currentMilliseconds;
 
-      gamepad.update();
+      gamepad.update(elapsedSeconds);
       app.update(gamepad, elapsedSeconds);
 
       renderer.beginFrame(ui::kBackgroundColor);

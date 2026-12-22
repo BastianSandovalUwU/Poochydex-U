@@ -3,16 +3,32 @@
 #include "localization/language.h"
 
 // Everything the app writes on the screen, in both languages. The words are the ones of the web
-// app. Each list of controls names the language that its button changes to. The names of Pokemon,
-// types and games are in names.cpp, and the rest of the data comes translated from PokeAPI.
+// app. The names of Pokemon, types and games are in names.cpp, and the rest of the data comes
+// translated from PokeAPI.
 namespace texts {
 
 using localization::Text;
 
+// What each button of the GamePad does. The one of the language names the other language.
+namespace controls {
+
+constexpr Text kOpen = {"A: Open", "A: Abrir"};
+constexpr Text kFilters = {"X: Filters", "X: Filtros"};
+constexpr Text kMove = {"D-Pad: Move", "Cruceta: Mover"};
+constexpr Text kPage = {"L / R: Page", "L / R: Página"};
+constexpr Text kMarkFilter = {"A: Select", "A: Marcar"};
+constexpr Text kClearFilters = {"Y: Clear filters", "Y: Quitar filtros"};
+constexpr Text kClose = {"B: Close", "B: Cerrar"};
+constexpr Text kPrevious = {"ZL: Previous", "ZL: Anterior"};
+constexpr Text kNext = {"ZR: Next", "ZR: Siguiente"};
+constexpr Text kShiny = {"X: Shiny", "X: Shiny"};
+constexpr Text kBack = {"B: Back", "B: Volver"};
+constexpr Text kLanguage = {"+: Español", "+: English"};
+constexpr Text kExit = {"HOME: Exit", "HOME: Salir"};
+
+} // namespace controls
+
 constexpr Text kListTitle = {"Pokémon List", "Listado de Pokémon"};
-constexpr Text kListControls = {
-   "A: Open     X: Filters     D-Pad: Move     L / R: Page     +: Español     HOME: Exit",
-   "A: Abrir     X: Filtros     Cruceta: Mover     L / R: Página     +: English     HOME: Salir"};
 constexpr Text kLoadingList = {"Loading...", "Cargando..."};
 constexpr Text kUpdatingList = {"Updating...", "Actualizando..."};
 constexpr Text kSavedList = {"Showing the saved list - Press Y to update",
@@ -21,8 +37,6 @@ constexpr Text kNoMatches = {"No Pokémon found that match the applied filters."
                              "No hay Pokémon que coincidan con los filtros aplicados."};
 
 constexpr Text kFilterTitle = {"Search Filters", "Filtros de búsqueda"};
-constexpr Text kFilterControls = {"A: Select     Y: Clear filters     B: Close",
-                                  "A: Marcar     Y: Quitar filtros     B: Cerrar"};
 constexpr Text kPokemon = {"Pokémon", "Pokémon"};
 constexpr Text kGeneration = {"Generation", "Generación"};
 constexpr Text kFormsNotLoaded = {"The forms could not be loaded",
@@ -37,9 +51,6 @@ constexpr Text kFormLabels[] = {{"Alola", "Alola"},   {"Galar", "Galar"},
                                 {"Paldea", "Paldea"}, {"Hisui", "Hisui"},
                                 {"Gigantamax", "Gigamax"}, {"Mega", "Mega"}};
 
-constexpr Text kDetailControls = {
-   "ZL / ZR: Previous / Next     X: Shiny     +: Español     B: Back     HOME: Exit",
-   "ZL / ZR: Anterior / Siguiente     X: Shiny     +: English     B: Volver     HOME: Salir"};
 constexpr Text kShiny = {"Shiny", "Shiny"};
 constexpr Text kLoadingShiny = {"Loading shiny...", "Cargando shiny..."};
 constexpr Text kShinyNotAvailable = {"Shiny not available", "Shiny no disponible"};

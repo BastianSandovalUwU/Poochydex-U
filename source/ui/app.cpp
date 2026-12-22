@@ -3,27 +3,32 @@
 namespace ui {
 
 App::App(gfx::Renderer &renderer, gfx::TextureLoader &textureLoader)
-   : listScreen(renderer, textureLoader, settings, catalog, selection),
-     filterPanel(renderer, settings, catalog, selection),
-     detailScreen(renderer, textureLoader, settings, detailLoader, selection)
+   : touchButtons(renderer),
+     listScreen(renderer, textureLoader, touchButtons, settings, catalog, selection),
+     filterPanel(renderer, touchButtons, settings, catalog, selection),
+     detailScreen(renderer, textureLoader, touchButtons, settings, detailLoader, selection)
 {
    catalog.startLoading();
 }
 
-void App::update(const input::Gamepad &gamepad, float elapsedSeconds)
+void App::update(input::Gamepad &gamepad, float elapsedSeconds)
 {
    std::vector<api::PokemonSummary> newList;
    if (catalog.takeNewList(newList)) selection.replaceList(std::move(newList));
 
+   touchButtons.update(gamepad);
    if (gamepad.isPressed(input::Action::ToggleLanguage)) settings.toggleLanguage();
+   const View previousView = openView;
    switch (openView) {
    case View::List: updateList(gamepad, elapsedSeconds); break;
    case View::Filters: updateFilters(gamepad); break;
    case View::Detail: updateDetail(gamepad); break;
    }
+   // A touch that began on one screen must not do anything on another one.
+   if (openView != previousView) gamepad.discardTouch();
 }
 
-void App::updateList(const input::Gamepad &gamepad, float elapsedSeconds)
+void App::updateList(input::Gamepad &gamepad, float elapsedSeconds)
 {
    using input::Action;
    listScreen.update(gamepad, elapsedSeconds);
@@ -35,7 +40,7 @@ void App::updateList(const input::Gamepad &gamepad, float elapsedSeconds)
    }
 }
 
-void App::updateFilters(const input::Gamepad &gamepad)
+void App::updateFilters(input::Gamepad &gamepad)
 {
    using input::Action;
    filterPanel.update(gamepad);
@@ -46,7 +51,7 @@ void App::updateFilters(const input::Gamepad &gamepad)
    }
 }
 
-void App::updateDetail(const input::Gamepad &gamepad)
+void App::updateDetail(input::Gamepad &gamepad)
 {
    // A list that arrives while the detail is open can leave the filter without matches.
    if (!selection.isEmpty() && !gamepad.isPressed(input::Action::Back)) {
@@ -59,6 +64,7 @@ void App::updateDetail(const input::Gamepad &gamepad)
 
 void App::draw()
 {
+   touchButtons.clear();
    if (openView == View::Detail) {
       detailScreen.draw();
       return;

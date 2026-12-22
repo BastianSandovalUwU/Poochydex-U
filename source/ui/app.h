@@ -10,6 +10,7 @@
 #include "ui/list_screen.h"
 #include "ui/pokemon_selection.h"
 #include "ui/settings.h"
+#include "ui/touch_buttons.h"
 
 namespace ui {
 
@@ -18,7 +19,7 @@ class App {
 public:
    App(gfx::Renderer &renderer, gfx::TextureLoader &textureLoader);
 
-   void update(const input::Gamepad &gamepad, float elapsedSeconds);
+   void update(input::Gamepad &gamepad, float elapsedSeconds);
    void draw();
 
 private:
@@ -28,14 +29,15 @@ private:
       Detail,
    };
 
-   void updateList(const input::Gamepad &gamepad, float elapsedSeconds);
-   void updateFilters(const input::Gamepad &gamepad);
-   void updateDetail(const input::Gamepad &gamepad);
+   void updateList(input::Gamepad &gamepad, float elapsedSeconds);
+   void updateFilters(input::Gamepad &gamepad);
+   void updateDetail(input::Gamepad &gamepad);
 
    Settings settings;
    api::PokemonCatalog catalog;
    api::DetailLoader detailLoader;
    PokemonSelection selection;
+   TouchButtons touchButtons;
    ListScreen listScreen;
    FilterPanel filterPanel;
    DetailScreen detailScreen;

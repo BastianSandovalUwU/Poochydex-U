@@ -7,32 +7,37 @@
 #include "ui/loading_spinner.h"
 #include "ui/pokemon_card.h"
 #include "ui/pokemon_selection.h"
+#include "ui/row_scroll.h"
 #include "ui/settings.h"
+#include "ui/touch_buttons.h"
 
 namespace ui {
 
-// Grid with every Pokemon, browsed with the GamePad.
+// Grid with every Pokemon, browsed with the buttons or the screen of the GamePad.
 class ListScreen {
 public:
    ListScreen(gfx::Renderer &targetRenderer, gfx::TextureLoader &iconLoader,
-              const Settings &userSettings, api::PokemonCatalog &pokemonCatalog,
-              PokemonSelection &pokemonSelection);
+              TouchButtons &screenButtons, const Settings &userSettings,
+              api::PokemonCatalog &pokemonCatalog, PokemonSelection &pokemonSelection);
 
    // Shows the selected Pokemon at once, without the scroll animation.
    void open();
 
-   void update(const input::Gamepad &gamepad, float elapsedSeconds);
+   // When a card is tapped, it is selected and the button that opens it is pressed.
+   void update(input::Gamepad &gamepad, float elapsedSeconds);
    void draw();
 
 private:
    void handleNavigation(const input::Gamepad &gamepad);
    void movePage(int pageCount);
-   void followSelection();
-   void animateScroll(float elapsedSeconds);
+   bool handleTouch(input::Gamepad &gamepad);
+   void dragList(float distance);
+   void tapCard(const SDL_FPoint &point, input::Gamepad &gamepad);
+   void selectVisibleRow();
 
    int rowCount() const;
    int selectedRow() const;
-   int lastFirstVisibleRow() const;
+   SDL_FRect scrollBarThumb() const;
 
    void drawEmptyState();
    void drawGrid();
@@ -45,14 +50,16 @@ private:
 
    gfx::Renderer &renderer;
    gfx::TextureLoader &textureLoader;
+   TouchButtons &touchButtons;
    const Settings &settings;
    api::PokemonCatalog &catalog;
    PokemonSelection &selection;
    PokemonCard pokemonCard;
    LoadingSpinner loadingSpinner;
 
-   int firstVisibleRow = 0;
-   float scrollOffset = 0;
+   RowScroll scroll;
+   bool isScrollBarHeld = false;
+   bool isStoppingScroll = false;
 };
 
 } // namespace ui
