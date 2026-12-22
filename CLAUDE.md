@@ -121,4 +121,5 @@ Summary only; details in [PLAN.md](PLAN.md).
 - [x] **Phase 1**: SDL2 list (grid, icons loaded in the background, cache in `fs:/vol/external01/poochydex/`). Checked in Cemu; real hardware pending.
 - [x] **Phase 2**: detail screen (Home model, shiny, types, abilities, stats, Pokédex entry). Checked in Cemu; real hardware pending.
 - [x] **Phase 3**: filters, es/en language toggle, touchscreen, dual screen, evolution chain, Wiimote / Classic / Pro Controller. Checked in Cemu; real hardware pending.
+- [ ] **Next**: the author tests on a real Wii U. The rest of the pending work is in section 9 of PLAN.md and waits for the results.
 - Out of scope for now: moves, locations, cries, camera, login, hunts, music, profile.

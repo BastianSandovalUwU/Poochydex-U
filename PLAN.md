@@ -431,7 +431,42 @@ Still to check on real hardware:
 - The direction and the distance of the sticks.
 - That their HOME button opens the menu, and that they still work after closing it.
 
-## 9. Open questions
+## 9. Pending work
+
+Agreed on 2026-12-22: the author tests the app on a real Wii U first. The rest waits for those results, and nothing of it has been started.
+
+### Next: test on a real Wii U
+
+Each phase has its own list under "Still to check on real hardware". The most important:
+- [ ] The list, the filters, and both screens keep the 60 fps. This is the biggest risk: the console is slower than Cemu on a modern computer.
+- [ ] The console font does not cut any text, and has ♀, ♂, and the arrows ← → ↑ ↓.
+- [ ] The buttons at the bottom and the biggest evolution families can be tapped with a finger.
+- [ ] The Wiimote, the Nunchuk, the Classic Controller, and the Pro Controller connect, their sticks move to the right side, and their HOME button opens the menu.
+- [ ] How long the first opening takes, and what happens without a network.
+
+### Later: what the web app has and this one does not
+
+Easier, because almost everything comes in responses that the app already downloads. The details saved on the SD card do not have it, so they would have to be downloaded again:
+- [ ] Japanese name.
+- [ ] Egg groups. Their official names in both languages need a table.
+- [ ] Regional Pokédex numbers.
+- [ ] Pokédex entries of the other games.
+- [ ] Sugimori and Global Link art, which the list of the Poochydex API has for some Pokémon.
+
+More work:
+- [ ] Varieties of the Pokémon.
+- [ ] Sprite gallery.
+- [ ] Cries.
+- [ ] Locations.
+- [ ] Moves, with one of the two options of section 4.
+
+Still out of scope: camera scan, login, hunts, music, profile, and CRUD screens.
+
+### Data of the Poochydex API
+
+- [ ] Correct the data in the API, not here. The whole list is in `docs/observaciones-datos-pokemon.md` of the repository of the API, made on 2026-12-22. It has more than section 8: 33 of the 1025 normal Pokémon also have wrong types (Nidoqueen, Chingling, Pheromosa), and 21 have them in another order.
+
+## 10. Open questions
 
 - License for the repository (not chosen yet).
 - Whether to move the heavy PokéAPI aggregation (moves, abilities) into the Poochydex API to reduce requests from the console.
