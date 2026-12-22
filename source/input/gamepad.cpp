@@ -32,6 +32,7 @@ constexpr ActionButtons kActionButtons[] = {
    {Action::Back, VPAD_BUTTON_B},
    {Action::ToggleShiny, VPAD_BUTTON_X},
    {Action::ToggleLanguage, VPAD_BUTTON_PLUS},
+   {Action::ToggleTv, VPAD_BUTTON_MINUS},
    {Action::Retry, VPAD_BUTTON_Y},
    {Action::OpenFilters, VPAD_BUTTON_X},
    {Action::MarkFilter, VPAD_BUTTON_A},
@@ -76,7 +77,8 @@ void Gamepad::update(float elapsedSeconds)
    for (const ActionButtons &entry : kActionButtons) {
       ActionState &state = stateOf(entry.action);
       state.isPressed = (pressedButtons & entry.buttons) != 0;
-      state.isRepeated = !state.isPressed && (heldButtons & entry.buttons) != 0 &&
+      state.isHeld = (heldButtons & entry.buttons) != 0;
+      state.isRepeated = !state.isPressed && state.isHeld &&
                          currentMilliseconds >= state.nextRepeatMilliseconds;
       if (state.isPressed) {
          state.nextRepeatMilliseconds = currentMilliseconds + kRepeatDelayMilliseconds;
@@ -95,6 +97,11 @@ bool Gamepad::isPressedOrRepeated(Action action) const
 {
    const ActionState &state = stateOf(action);
    return state.isPressed || state.isRepeated;
+}
+
+bool Gamepad::isHeld(Action action) const
+{
+   return stateOf(action).isHeld;
 }
 
 void Gamepad::press(Action action)

@@ -42,18 +42,22 @@ constexpr SDL_FRect kStatusArea = {kContentLeft, 0, kContentWidth - kPositionWid
 // Puts the filters on the same baseline as the title, which has a bigger font.
 constexpr float kFilterSummaryDrop = 5;
 
-const std::vector<Control> kControls = {
-   {texts::controls::kOpen, std::nullopt},
-   {texts::controls::kFilters, input::Action::OpenFilters},
-   {texts::controls::kMove, std::nullopt},
-   {texts::controls::kPage, std::nullopt},
-   {texts::controls::kLanguage, input::Action::ToggleLanguage},
-   {texts::controls::kExit, std::nullopt},
-};
-
 constexpr float kSpinnerTop = 260;
 constexpr SDL_FRect kMessageArea = {kContentLeft, 380, kContentWidth, 40};
 constexpr SDL_FRect kFailureArea = {kContentLeft, 0, kContentWidth, gfx::kScreenHeight};
+
+std::vector<Control> availableControls(const Settings &settings)
+{
+   return {
+      {texts::controls::kOpen, std::nullopt},
+      {texts::controls::kFilters, input::Action::OpenFilters},
+      {texts::controls::kPage, std::nullopt},
+      {settings.isListOnTv() ? texts::controls::kDetailOnTv : texts::controls::kListOnTv,
+       input::Action::ToggleTv},
+      {texts::controls::kLanguage, input::Action::ToggleLanguage},
+      {texts::controls::kExit, std::nullopt},
+   };
+}
 
 void addToSummary(std::string &summary, const std::string &item)
 {
@@ -302,7 +306,7 @@ void ListScreen::drawScrollBar()
 void ListScreen::drawHeader()
 {
    const localization::Language language = settings.language();
-   drawHeaderBar(renderer, selection);
+   drawHeaderBar(renderer, positionOf(selection));
    const float titleWidth = renderer.drawText(texts::kListTitle.in(language), kHeaderContentArea,
                                               gfx::FontSize::Large, kTextColor);
    const float statusWidth = drawStatus();
@@ -335,7 +339,7 @@ float ListScreen::drawStatus()
 void ListScreen::drawFooter()
 {
    const localization::Language language = settings.language();
-   drawFooterBar(renderer, touchButtons, kControls, language);
+   drawFooterBar(renderer, touchButtons, availableControls(settings), language);
    if (selection.isEmpty()) return;
 
    const api::PokemonSummary &pokemon = selection.selected();

@@ -20,6 +20,7 @@ enum class Action {
    Back,
    ToggleShiny,
    ToggleLanguage,
+   ToggleTv,
    Retry,
    OpenFilters,
    MarkFilter,
@@ -38,6 +39,9 @@ public:
    // Also true at regular intervals while the button is held.
    bool isPressedOrRepeated(Action action) const;
 
+   // True on every frame until the button goes up.
+   bool isHeld(Action action) const;
+
    // As if its button went down on this frame, for what is touched on the screen.
    void press(Action action);
 
@@ -48,6 +52,7 @@ private:
    struct ActionState {
       bool isPressed = false;
       bool isRepeated = false;
+      bool isHeld = false;
       uint64_t nextRepeatMilliseconds = 0;
    };
 

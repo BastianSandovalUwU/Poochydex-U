@@ -23,10 +23,12 @@ namespace gfx {
 
 // Turns image URLs into textures without blocking the main loop. Worker threads read the image
 // from the SD card, or download and save it, and decode it; the main thread only uploads the
-// pixels, because SDL textures must be created on the thread that renders.
+// pixels, because SDL textures must be created on the thread that renders. SDL_image has to be
+// initialized before creating it and until it is destroyed.
 class TextureLoader {
 public:
-   explicit TextureLoader(Renderer &targetRenderer);
+   // Loads as many images at the same time as workers it has.
+   TextureLoader(Renderer &targetRenderer, int workerCount);
    ~TextureLoader();
    TextureLoader(const TextureLoader &) = delete;
    TextureLoader &operator=(const TextureLoader &) = delete;

@@ -11,16 +11,22 @@
 #include "ui/pokemon_selection.h"
 #include "ui/settings.h"
 #include "ui/touch_buttons.h"
+#include "ui/tv_screen.h"
 
 namespace ui {
 
 // Has all the screens and decides which one is open.
 class App {
 public:
-   App(gfx::Renderer &renderer, gfx::TextureLoader &textureLoader);
+   App(gfx::Renderer &gamepadRenderer, gfx::TextureLoader &gamepadTextures,
+       gfx::Renderer &tvRenderer, gfx::TextureLoader &tvTextures);
 
    void update(input::Gamepad &gamepad, float elapsedSeconds);
    void draw();
+
+   // Otherwise the TV repeats the picture of the GamePad.
+   bool hasTvPicture() const;
+   void drawTv();
 
 private:
    enum class View {
@@ -32,6 +38,7 @@ private:
    void updateList(input::Gamepad &gamepad, float elapsedSeconds);
    void updateFilters(input::Gamepad &gamepad);
    void updateDetail(input::Gamepad &gamepad);
+   void updateTv(const input::Gamepad &gamepad, float elapsedSeconds);
 
    Settings settings;
    api::PokemonCatalog catalog;
@@ -41,6 +48,7 @@ private:
    ListScreen listScreen;
    FilterPanel filterPanel;
    DetailScreen detailScreen;
+   TvScreen tvScreen;
    View openView = View::List;
 };
 

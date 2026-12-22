@@ -14,30 +14,33 @@ namespace {
 
 constexpr const char *kSettingsPath = "settings.json";
 constexpr const char *kLanguageKey = "language";
+constexpr const char *kListOnTvKey = "listOnTv";
 constexpr const char *kSpanishCode = "es";
 constexpr const char *kEnglishCode = "en";
 
 // Spanish until the user chooses another one, like in the web app.
-Language readSavedLanguage()
+Choices readSavedChoices()
 {
    std::string savedJson;
    cache::readFile(kSettingsPath, savedJson);
    const json::ValuePointer root = json::parse(savedJson);
    const bool isEnglish = json::readString(root.get(), kLanguageKey) == kEnglishCode;
-   return isEnglish ? Language::English : Language::Spanish;
+   return {isEnglish ? Language::English : Language::Spanish,
+           json::readBoolean(root.get(), kListOnTvKey)};
 }
 
-void saveLanguage(Language language)
+void saveChoices(const Choices &choices)
 {
-   const char *code = language == Language::English ? kEnglishCode : kSpanishCode;
-   const json::ValuePointer root(json_pack("{s:s}", kLanguageKey, code));
+   const char *code = choices.language == Language::English ? kEnglishCode : kSpanishCode;
+   const json::ValuePointer root(
+      json_pack("{s:s, s:b}", kLanguageKey, code, kListOnTvKey, choices.isListOnTv));
    cache::writeFile(kSettingsPath, json::serialize(root.get()));
 }
 
 } // namespace
 
 Settings::Settings()
-   : currentLanguage(readSavedLanguage()),
+   : choices(readSavedChoices()),
      writer(&Settings::runWriter, this)
 {
 }
@@ -54,16 +57,32 @@ Settings::~Settings()
 
 Language Settings::language() const
 {
-   return currentLanguage;
+   return choices.language;
+}
+
+bool Settings::isListOnTv() const
+{
+   return choices.isListOnTv;
 }
 
 void Settings::toggleLanguage()
 {
-   currentLanguage =
-      currentLanguage == Language::Spanish ? Language::English : Language::Spanish;
+   choices.language =
+      choices.language == Language::Spanish ? Language::English : Language::Spanish;
+   save();
+}
+
+void Settings::toggleTv()
+{
+   choices.isListOnTv = !choices.isListOnTv;
+   save();
+}
+
+void Settings::save()
+{
    {
       std::lock_guard<std::mutex> lock(mutex);
-      unsavedLanguage = currentLanguage;
+      unsavedChoices = choices;
    }
    workAvailable.notify_one();
 }
@@ -74,13 +93,13 @@ void Settings::runWriter()
 
    std::unique_lock<std::mutex> lock(mutex);
    while (true) {
-      workAvailable.wait(lock, [&] { return isStopping || unsavedLanguage; });
+      workAvailable.wait(lock, [&] { return isStopping || unsavedChoices; });
       // A change made right before exiting still has to be saved.
-      if (!unsavedLanguage) return;
+      if (!unsavedChoices) return;
 
-      const Language language = *std::exchange(unsavedLanguage, std::nullopt);
+      const Choices takenChoices = *std::exchange(unsavedChoices, std::nullopt);
       lock.unlock();
-      saveLanguage(language);
+      saveChoices(takenChoices);
       lock.lock();
    }
 }

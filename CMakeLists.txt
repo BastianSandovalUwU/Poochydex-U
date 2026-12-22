@@ -73,6 +73,7 @@ target_sources(${PROJECT_NAME} PRIVATE
 	source/ui/app.cpp
 	source/ui/detail_card.cpp
 	source/ui/detail_screen.cpp
+	source/ui/detail_view.cpp
 	source/ui/failure_message.cpp
 	source/ui/filter_panel.cpp
 	source/ui/list_screen.cpp
@@ -87,5 +88,6 @@ target_sources(${PROJECT_NAME} PRIVATE
 	source/ui/settings.cpp
 	source/ui/stats_table.cpp
 	source/ui/touch_buttons.cpp
+	source/ui/tv_screen.cpp
 	source/ui/type_badges.cpp
 )

@@ -183,7 +183,7 @@ Still to check on real hardware:
 - [x] es / en language toggle. Checked in Cemu; real hardware pending.
 - [x] Generation and form filters (same rules as the Angular filter, section 2). Checked in Cemu; real hardware pending.
 - [x] Touchscreen on the GamePad. Checked in Cemu; real hardware pending.
-- [ ] Dual screen: list on the GamePad, detail on the TV.
+- [x] Dual screen: list on the GamePad, detail on the TV. Checked in Cemu; real hardware pending.
 - [ ] Evolution chain (`evolution_chain.url` from the species).
 - [ ] Wiimote / Pro Controller support.
 
@@ -308,6 +308,48 @@ Still to check on real hardware:
 - The precision of the panel, above all when the finger lifts after a quick movement.
 - That the buttons at the bottom are comfortable: they are about 5 mm high, fine for the stylus and tight for a finger. That is why the most common actions also have a gesture.
 - That the list keeps the 60 fps while it moves.
+
+### Dual screen
+
+Goal: use the TV to show more, instead of repeating the picture of the GamePad.
+
+What it does:
+- **In the list and in the filters**, the TV shows the detail of the selected Pokémon. It changes when the selection has been still for a quarter of a second, so going through the list does not make the TV flicker or download every detail on the way.
+- **With a detail open**, the TV shows the same one at once, also when it is shiny. Its footer only has the − button, because nothing can be touched there.
+- **The − button** changes between this and the same picture on both screens. The choice is saved in `settings.json`, next to the language.
+- The TV repeats the GamePad while it has nothing to show: until the list loads, or when it fails.
+
+Decisions:
+- **It starts with a different picture on each screen.**
+- **Each screen has its own SDL window, with its own fonts and images**, because a texture only works in the renderer that created it.
+- **The app swaps the screens, not SDL** (`SDL_WINDOW_WIIU_PREVENT_SWAP`), which would do it once for each window. The window of the GamePad also goes to the TV, and the one of the TV replaces it when it ends later. `gfx::swapScreens()` shows both at the same time.
+- **The TV gives way to the GamePad.** Its picture is almost always still, so it is repeated when the GamePad needed more than 8 ms of the frame, up to 30 frames in a row.
+- **The TV loads up to two images at the same time**, and the GamePad four: the TV only needs an icon and the model that replaces it.
+- **The same image is never loaded twice at the same time** (`ImageTurn` in `gfx/texture_loader.cpp`): one screen could read a file that the other one is still writing.
+- **"D-Pad: Move" is no longer in the footer of the list**, to make room for the new button.
+- **`ui/detail_view` draws the detail for both screens.** `ui/detail_screen` only has its controls, and `ui/tv_screen` decides what the TV shows.
+
+Checks (2026-12-22):
+
+| Check | Result |
+|-------|--------|
+| Both screens in Cemu 2.6: list, filters, detail, shiny, the − button, and both languages | Correct |
+| Quick movements through the list, in Cemu 2.6 | 60 fps, and no frame over 20 ms in two passes of 550. The previous version had between 0 and 17 in four passes |
+| List visible, from the SD card | 0.33 to 0.38 s after SDL starts, the same as before |
+| Passing over 300 Pokémon without stopping, and over 10 one by one | Only the details of the ones where it stops are asked for |
+| Moving through the list with the buttons, compared with the previous version | Same selection and scroll in 89,934 frames |
+| A GamePad that never leaves time for the TV, simulated on the desktop build | The TV is drawn in one of every 31 frames, and at once after − or the HOME menu |
+| Ten random sessions with both screens, looking for memory errors and undefined behavior | None |
+
+Also checked on the desktop build: no connection (the TV explains it, and Y tries again from the list), and a missing system font.
+
+Problems found and solved:
+- **The list was not smooth in the first version:** 47 of the 320 frames of a quick movement took more than 20 ms, because the picture of the TV did not fit while the icons were being decoded. The average was still 60 fps: only counting the slow frames showed it. That is why the TV gives way.
+- **SDL_image could close with images still being decoded**, because each texture loader closed it. Now `main.cpp` does it once, after both have finished.
+
+Still to check on real hardware:
+- That both pictures keep the 60 fps, and that the TV does not take long to follow the GamePad.
+- That the edges of the TV do not cut anything.
 
 ## 9. Open questions
 

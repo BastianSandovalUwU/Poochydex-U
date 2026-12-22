@@ -41,7 +41,9 @@ Native Wii U port of the Poochydex web app (Angular). C++17 homebrew built with 
 
 - **Never block the main loop.** Every network call (`http::Client::get`) runs on a worker thread; the main loop only draws and services `WHBProcIsRunning()` (HOME button).
 - Only the main thread may use `gfx::Renderer` and create textures. Skip frames while `isVisible()` is false: SDL discards texture uploads while the HOME menu is open.
-- **Touching something is the same as pressing its button:** the screens call `Gamepad::press(Action)` and handle the action in one place. A control written on the screen is drawn with `ui::TouchButtons`, which does it on its own.
+- **Each screen has its own `gfx::Renderer` and `gfx::TextureLoader`:** a texture only works in the renderer that created it. On every frame the GamePad ends first, then the TV, and then `gfx::swapScreens()` shows both. SDL must never swap them (`SDL_WINDOW_WIIU_PREVENT_SWAP`).
+- **The TV must not slow the GamePad down:** when a frame has no time left, `TvFrames` in `main.cpp` repeats the last picture of the TV. Do not put anything there that has to move smoothly.
+- **Touching something is the same as pressing its button:** the screens call `Gamepad::press(Action)` and handle the action in one place. A control written on the screen is drawn with `ui::TouchButtons`, which does it on its own. On the TV it is only a text.
 - On-screen text is UTF-8 and is drawn with `Renderer::drawText`. The WHB console only shows startup errors, in plain ASCII.
 - HTTPS: root certificates (`data/cacert.pem`, Mozilla bundle) are embedded in the executable. **Do not remove** `CURLOPT_CAPATH = nullptr` in `source/net/http.cpp`: devkitPro's libcurl defaults to a system folder the app cannot read, which fails with `CURLE_SSL_CACERT_BADFILE` (77).
 - Compressed responses: only gzip (`CURLOPT_ACCEPT_ENCODING` in `source/net/http.cpp`). **Do not ask for Brotli:** Cemu's recompiler breaks devkitPro's decoder, and correct responses fail now and then with `CURLE_BAD_CONTENT_ENCODING` (61). It stays linked only because libcurl needs it.
@@ -54,7 +56,7 @@ Native Wii U port of the Poochydex web app (Angular). C++17 homebrew built with 
 
 ```
 source/
-  main.cpp                    startup, main loop, startup errors
+  main.cpp                    startup, main loop, when the TV is drawn, startup errors
   api/poochydex_api.{h,cpp}   PokemonSummary and parsing of the list and of the alternate forms
   api/known_forms.{h,cpp}     what PokéAPI knows about the forms and our own API lacks
   api/pokemon_catalog.{h,cpp} loads both lists on a worker thread: SD card first, then the API
@@ -64,7 +66,7 @@ source/
   api/load_failure.h          why something could not be loaded
   api/json.{h,cpp}            helpers over jansson
   cache/sd_cache.{h,cpp}      files under fs:/vol/external01/poochydex/
-  gfx/renderer.{h,cpp}        SDL window, system font, cached text, drawing
+  gfx/renderer.{h,cpp}        SDL window of a screen, system font, cached text, drawing
   gfx/texture_loader.{h,cpp}  image URL -> texture, with worker threads and SD cache
   gfx/shapes.{h,cpp}          rounded rectangles painted into textures
   gfx/pointers.h              unique_ptr for SDL surfaces and textures
@@ -84,7 +86,10 @@ source/
   ui/list_screen.{h,cpp}      the list; each card is a ui/pokemon_card
   ui/row_scroll.{h,cpp}       position of the list: follows the buttons or the finger
   ui/filter_panel.{h,cpp}     the panel over the list, with a button for each filter
-  ui/detail_screen.{h,cpp}    the detail; its parts are ui/detail_card and ui/stats_table
+  ui/detail_screen.{h,cpp}    the detail on the GamePad: its controls and what it loads
+  ui/detail_view.{h,cpp}      draws the detail on both screens; its parts are ui/detail_card and
+                              ui/stats_table
+  ui/tv_screen.{h,cpp}        what the TV shows: follows the list or the detail of the GamePad
   ui/touch_buttons.{h,cpp}    the controls written on the screen, which can be touched
   ui/                         shared parts: bars, Poké Ball card, type badges, spinner, labels,
                               failure message, colors of the forms, theme
@@ -105,5 +110,5 @@ Summary only; details in [PLAN.md](PLAN.md).
 - [x] **Phase 0**: HTTPS + JSON in a console against all three hosts.
 - [x] **Phase 1**: SDL2 list (grid, icons loaded in the background, cache in `fs:/vol/external01/poochydex/`). Checked in Cemu; real hardware pending.
 - [x] **Phase 2**: detail screen (Home model, shiny, types, abilities, stats, Pokédex entry). Checked in Cemu; real hardware pending.
-- [ ] **Phase 3**: filters, es/en language toggle, touchscreen, dual screen, evolution chain. The language toggle, the filters, and the touchscreen are done and checked in Cemu.
+- [ ] **Phase 3**: filters, es/en language toggle, touchscreen, dual screen, evolution chain. The language toggle, the filters, the touchscreen, and the dual screen are done and checked in Cemu.
 - Out of scope for now: moves, locations, cries, camera, login, hunts, music, profile.

@@ -9,12 +9,12 @@ namespace texts {
 
 using localization::Text;
 
-// What each button of the GamePad does. The one of the language names the other language.
+// What each button of the GamePad does. The ones of the language and of the TV say what they
+// change to.
 namespace controls {
 
 constexpr Text kOpen = {"A: Open", "A: Abrir"};
 constexpr Text kFilters = {"X: Filters", "X: Filtros"};
-constexpr Text kMove = {"D-Pad: Move", "Cruceta: Mover"};
 constexpr Text kPage = {"L / R: Page", "L / R: Página"};
 constexpr Text kMarkFilter = {"A: Select", "A: Marcar"};
 constexpr Text kClearFilters = {"Y: Clear filters", "Y: Quitar filtros"};
@@ -24,6 +24,8 @@ constexpr Text kNext = {"ZR: Next", "ZR: Siguiente"};
 constexpr Text kShiny = {"X: Shiny", "X: Shiny"};
 constexpr Text kBack = {"B: Back", "B: Volver"};
 constexpr Text kLanguage = {"+: Español", "+: English"};
+constexpr Text kListOnTv = {"−: List on TV", "−: Lista en TV"};
+constexpr Text kDetailOnTv = {"−: Detail on TV", "−: Detalle en TV"};
 constexpr Text kExit = {"HOME: Exit", "HOME: Salir"};
 
 } // namespace controls

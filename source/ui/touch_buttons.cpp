@@ -62,10 +62,15 @@ float TouchButtons::draw(const std::vector<Control> &controls, localization::Lan
    return totalWidth;
 }
 
+bool TouchButtons::isButton(const Control &control) const
+{
+   return control.action && renderer.screen() == gfx::Screen::Gamepad;
+}
+
 float TouchButtons::widthOf(const Control &control, localization::Language language)
 {
    const float textWidth = renderer.measureText(control.label.in(language), kFontSize);
-   return control.action && textWidth > 0 ? textWidth + kButtonPadding * 2 : textWidth;
+   return isButton(control) && textWidth > 0 ? textWidth + kButtonPadding * 2 : textWidth;
 }
 
 void TouchButtons::drawControl(const Control &control, localization::Language language,
@@ -73,7 +78,7 @@ void TouchButtons::drawControl(const Control &control, localization::Language la
 {
    SDL_FRect textArea = area;
    SDL_Color color = kSecondaryTextColor;
-   if (control.action) {
+   if (isButton(control)) {
       const bool isTouched = touchedAction == control.action;
       drawBackground(area, isTouched ? kHighlightColor : kTrackColor);
       color = isTouched ? gfx::kBlack : textColor;

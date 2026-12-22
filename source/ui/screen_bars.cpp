@@ -4,14 +4,16 @@
 
 namespace ui {
 
-void drawHeaderBar(gfx::Renderer &renderer, const PokemonSelection &selection)
+std::string positionOf(const PokemonSelection &selection)
+{
+   const int position = selection.isEmpty() ? 0 : selection.index() + 1;
+   return std::to_string(position) + " / " + std::to_string(selection.count());
+}
+
+void drawHeaderBar(gfx::Renderer &renderer, const std::string &position)
 {
    renderer.fillRect({0, 0, gfx::kScreenWidth, kHeaderHeight}, kPanelColor);
-
-   const int position = selection.isEmpty() ? 0 : selection.index() + 1;
-   const std::string positionLabel =
-      std::to_string(position) + " / " + std::to_string(selection.count());
-   renderer.drawText(positionLabel, kHeaderContentArea, gfx::FontSize::Medium, kTextColor,
+   renderer.drawText(position, kHeaderContentArea, gfx::FontSize::Medium, kTextColor,
                      gfx::TextAlignment::Right);
 }
 

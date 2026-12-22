@@ -1,5 +1,6 @@
 #pragma once
 
+#include <string>
 #include <vector>
 
 #include "gfx/renderer.h"
@@ -19,8 +20,11 @@ constexpr float kContentWidth = gfx::kScreenWidth - kContentLeft * 2;
 constexpr SDL_FRect kHeaderContentArea = {kContentLeft, 0, kContentWidth, kHeaderHeight};
 constexpr SDL_FRect kFooterContentArea = {kContentLeft, kFooterTop, kContentWidth, kFooterHeight};
 
-// With the position of the selected Pokemon on the right.
-void drawHeaderBar(gfx::Renderer &renderer, const PokemonSelection &selection);
+// "25 / 1025"
+std::string positionOf(const PokemonSelection &selection);
+
+// With the position of the Pokemon on the right.
+void drawHeaderBar(gfx::Renderer &renderer, const std::string &position);
 
 // With the available controls on the right.
 void drawFooterBar(gfx::Renderer &renderer, TouchButtons &touchButtons,

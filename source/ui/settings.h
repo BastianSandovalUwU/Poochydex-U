@@ -10,6 +10,11 @@
 namespace ui {
 
 // What the user can choose, remembered on the SD card.
+struct Choices {
+   localization::Language language = localization::Language::Spanish;
+   bool isListOnTv = false;
+};
+
 class Settings {
 public:
    // Reads the SD card: create it before the main loop.
@@ -20,18 +25,23 @@ public:
 
    localization::Language language() const;
 
-   // It is saved in the background.
+   // True when the TV repeats the picture of the GamePad, and false when it has its own one.
+   bool isListOnTv() const;
+
+   // The changes are saved in the background.
    void toggleLanguage();
+   void toggleTv();
 
 private:
+   void save();
    void runWriter();
 
-   localization::Language currentLanguage;
+   Choices choices;
 
    // Shared with the writer and protected by the mutex.
    std::mutex mutex;
    std::condition_variable workAvailable;
-   std::optional<localization::Language> unsavedLanguage;
+   std::optional<Choices> unsavedChoices;
    bool isStopping = false;
 
    std::thread writer;

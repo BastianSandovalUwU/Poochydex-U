@@ -30,7 +30,7 @@ public:
    void clear();
 
    // Draws the controls one after the other, centered vertically in the area. The ones that can be
-   // touched look like buttons. Returns the drawn width.
+   // touched look like buttons, except on the TV. Returns the drawn width.
    float draw(const std::vector<Control> &controls, localization::Language language,
               const SDL_FRect &area, gfx::TextAlignment alignment,
               SDL_Color textColor = kTextColor);
@@ -41,6 +41,7 @@ private:
       input::Action action;
    };
 
+   bool isButton(const Control &control) const;
    float widthOf(const Control &control, localization::Language language);
    void drawControl(const Control &control, localization::Language language,
                     const SDL_FRect &area, SDL_Color textColor);

@@ -2,11 +2,14 @@
 
 namespace ui {
 
-App::App(gfx::Renderer &renderer, gfx::TextureLoader &textureLoader)
-   : touchButtons(renderer),
-     listScreen(renderer, textureLoader, touchButtons, settings, catalog, selection),
-     filterPanel(renderer, touchButtons, settings, catalog, selection),
-     detailScreen(renderer, textureLoader, touchButtons, settings, detailLoader, selection)
+App::App(gfx::Renderer &gamepadRenderer, gfx::TextureLoader &gamepadTextures,
+         gfx::Renderer &tvRenderer, gfx::TextureLoader &tvTextures)
+   : touchButtons(gamepadRenderer),
+     listScreen(gamepadRenderer, gamepadTextures, touchButtons, settings, catalog, selection),
+     filterPanel(gamepadRenderer, touchButtons, settings, catalog, selection),
+     detailScreen(gamepadRenderer, gamepadTextures, touchButtons, settings, detailLoader,
+                  selection),
+     tvScreen(tvRenderer, tvTextures, settings, detailLoader, selection)
 {
    catalog.startLoading();
 }
@@ -18,6 +21,7 @@ void App::update(input::Gamepad &gamepad, float elapsedSeconds)
 
    touchButtons.update(gamepad);
    if (gamepad.isPressed(input::Action::ToggleLanguage)) settings.toggleLanguage();
+   if (gamepad.isPressed(input::Action::ToggleTv)) settings.toggleTv();
    const View previousView = openView;
    switch (openView) {
    case View::List: updateList(gamepad, elapsedSeconds); break;
@@ -26,6 +30,7 @@ void App::update(input::Gamepad &gamepad, float elapsedSeconds)
    }
    // A touch that began on one screen must not do anything on another one.
    if (openView != previousView) gamepad.discardTouch();
+   updateTv(gamepad, elapsedSeconds);
 }
 
 void App::updateList(input::Gamepad &gamepad, float elapsedSeconds)
@@ -62,6 +67,17 @@ void App::updateDetail(input::Gamepad &gamepad)
    listScreen.open();
 }
 
+void App::updateTv(const input::Gamepad &gamepad, float elapsedSeconds)
+{
+   if (settings.isListOnTv()) {
+      tvScreen.close();
+   } else if (openView == View::Detail) {
+      tvScreen.followDetail(detailScreen.isShiny());
+   } else {
+      tvScreen.followList(gamepad, elapsedSeconds);
+   }
+}
+
 void App::draw()
 {
    touchButtons.clear();
@@ -71,6 +87,16 @@ void App::draw()
    }
    listScreen.draw();
    if (openView == View::Filters) filterPanel.draw();
+}
+
+bool App::hasTvPicture() const
+{
+   return tvScreen.isOpen();
+}
+
+void App::drawTv()
+{
+   tvScreen.draw();
 }
 
 } // namespace ui

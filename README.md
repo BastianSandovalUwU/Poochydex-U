@@ -14,11 +14,14 @@
 | 3 | Spanish / English toggle | ✅ Works in Cemu, real hardware pending |
 | 3 | Generation and form filters | ✅ Works in Cemu, real hardware pending |
 | 3 | Touchscreen | ✅ Works in Cemu, real hardware pending |
-| 3 | Dual screen, evolution chain | ⏳ Pending |
+| 3 | Dual screen | ✅ Works in Cemu, real hardware pending |
+| 3 | Evolution chain | ⏳ Pending |
 
 The app opens on the list of all 1025 Pokémon, and each one has its own detail screen. The filters reduce the list to some generations, and add the Alola, Galar, Paldea, Hisui, Gigantamax, and Mega forms to it. Everything is saved on the SD card (`SD:/poochydex/`), so what has already been seen loads right away and also works offline.
 
-It starts in Spanish. The + button switches between Spanish and English at any time, and the choice is remembered.
+The list is on the GamePad, and the TV shows the detail of the selected Pokémon. The − button changes to the same picture on both screens, and back.
+
+It starts in Spanish. The + button switches between Spanish and English at any time. Both choices are remembered.
 
 | Control | In the list | In the filters | In the detail screen |
 |---------|-------------|----------------|----------------------|
@@ -29,6 +32,7 @@ It starts in Spanish. The + button switches between Spanish and English at any t
 | X | Open the filters | Close the filters | Normal / shiny |
 | Y | Try again after a connection error | Remove all the filters | Try again after a connection error |
 | ZL / ZR | | | Previous / next Pokémon |
+| − | TV: detail / same picture | TV: detail / same picture | TV: detail / same picture |
 | + | Spanish / English | Spanish / English | Spanish / English |
 | HOME | Exit | Exit | Exit |
 
@@ -71,7 +75,7 @@ This produces `build/poochydex_u.wuhb`.
 WIILOAD=tcp:<Wii U IP address> wiiload build/poochydex_u.wuhb
 ```
 
-**On Cemu:** use *File → Load* and select `build/poochydex_u.wuhb`. Networking must be enabled in the emulator, and a *Wii U GamePad* must be set up in *Options → Input settings*. The left mouse button works as a finger on the touchscreen.
+**On Cemu:** use *File → Load* and select `build/poochydex_u.wuhb`. Networking must be enabled in the emulator, and a *Wii U GamePad* must be set up in *Options → Input settings*. The main window shows the TV: turn on *Options → Separate GamePad view* to have the GamePad in another one, where the left mouse button works as a finger on the touchscreen.
 
 The console or emulator needs internet access and the **correct date and time**; otherwise HTTPS certificate validation fails.
 
@@ -82,12 +86,12 @@ source/
   main.cpp            entry point and main loop
   api/                Poochydex API and PokéAPI: requests, parsing, and background loading
   cache/              files saved on the SD card
-  gfx/                SDL2 window, text, shapes, and background image loading
+  gfx/                SDL2 windows of both screens, text, shapes, and background image loading
   input/              GamePad buttons and touchscreen
   localization/       on-screen texts and official names, in Spanish and English
   net/                internet connection and HTTPS client built on libcurl
   platform/           worker thread priority
-  ui/                 list, filters, and detail screens, and their components
+  ui/                 list, filters, detail, and TV screens, and their components
 data/
   cacert.pem          Mozilla root certificates, embedded in the executable
 CMakeLists.txt

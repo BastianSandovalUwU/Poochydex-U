@@ -1,7 +1,10 @@
 #include "texture_loader.h"
 
 #include <algorithm>
+#include <condition_variable>
 #include <cstring>
+#include <mutex>
+#include <unordered_set>
 
 #include <SDL_image.h>
 
@@ -14,7 +17,6 @@ namespace gfx {
 
 namespace {
 
-constexpr int kWorkerCount = 4;
 // Four icons of the list. The models are bigger, so there is only one per frame.
 constexpr size_t kUploadBytesPerFrame = 256 * 1024;
 constexpr size_t kTextureMemoryLimitBytes = 32 * 1024 * 1024;
@@ -45,8 +47,41 @@ SurfacePointer decodeImage(const std::string &imageData)
    return SurfacePointer(SDL_ConvertSurfaceFormat(image.get(), SDL_PIXELFORMAT_RGBA32, 0));
 }
 
+// Each screen has its own loader. When both need the same image, the second one waits here until
+// it is on the SD card.
+class ImageTurn {
+public:
+   explicit ImageTurn(const std::string &imageUrl)
+      : url(imageUrl)
+   {
+      std::unique_lock<std::mutex> lock(mutex);
+      turnEnded.wait(lock, [this] { return busyUrls.count(url) == 0; });
+      busyUrls.insert(url);
+   }
+
+   ~ImageTurn()
+   {
+      {
+         std::lock_guard<std::mutex> lock(mutex);
+         busyUrls.erase(url);
+      }
+      turnEnded.notify_all();
+   }
+
+   ImageTurn(const ImageTurn &) = delete;
+   ImageTurn &operator=(const ImageTurn &) = delete;
+
+private:
+   inline static std::mutex mutex;
+   inline static std::condition_variable turnEnded;
+   inline static std::unordered_set<std::string> busyUrls;
+
+   const std::string url;
+};
+
 SurfacePointer loadImage(http::Client &client, const std::string &url)
 {
+   const ImageTurn turn(url);
    const std::string cachePath = cachePathFor(url);
    std::string cachedData;
    if (cache::readFile(cachePath, cachedData)) {
@@ -66,12 +101,10 @@ SurfacePointer loadImage(http::Client &client, const std::string &url)
 
 } // namespace
 
-TextureLoader::TextureLoader(Renderer &targetRenderer)
+TextureLoader::TextureLoader(Renderer &targetRenderer, int workerCount)
    : renderer(targetRenderer)
 {
-   // IMG_Init is not thread-safe: it has to finish before the workers start decoding.
-   IMG_Init(IMG_INIT_PNG | IMG_INIT_JPG);
-   for (int workerIndex = 0; workerIndex < kWorkerCount; ++workerIndex) {
+   for (int workerIndex = 0; workerIndex < workerCount; ++workerIndex) {
       workers.emplace_back(&TextureLoader::runWorker, this);
    }
 }
@@ -84,7 +117,6 @@ TextureLoader::~TextureLoader()
    }
    workAvailable.notify_all();
    for (std::thread &worker : workers) worker.join();
-   IMG_Quit();
 }
 
 SDL_Texture *TextureLoader::find(const std::string &url)

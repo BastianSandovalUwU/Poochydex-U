@@ -12,8 +12,7 @@
 
 namespace gfx {
 
-// The same picture goes to both screens: the console scales it to the resolution of the TV and
-// to the 854x480 of the GamePad.
+// The console scales the pictures to the resolution of the TV and to the 854x480 of the GamePad.
 constexpr int kScreenWidth = 1280;
 constexpr int kScreenHeight = 720;
 
@@ -33,10 +32,21 @@ enum class TextAlignment {
    Right,
 };
 
-// Owns the window and draws on it. Only the main thread may use it.
+enum class Screen {
+   // The TV repeats its picture, unless it has its own one.
+   Gamepad,
+   Tv,
+};
+
+// Shows what the renderers have drawn. On every frame, the one of the TV has to end after the one
+// of the GamePad, because the last picture that reaches the TV is the one that stays.
+void swapScreens();
+
+// Owns the window of a screen and draws on it. The textures of a renderer do not work in another
+// one. Only the main thread may use it.
 class Renderer {
 public:
-   Renderer() = default;
+   explicit Renderer(Screen targetScreen);
    ~Renderer();
    Renderer(const Renderer &) = delete;
    Renderer &operator=(const Renderer &) = delete;
@@ -44,12 +54,17 @@ public:
    // On failure, SDL_GetError() has the reason.
    bool initialize();
 
+   Screen screen() const;
+
    // False while the HOME menu is open. SDL discards texture uploads during that time, so
    // nothing should be drawn or created until it is visible again.
    bool isVisible() const;
 
    void beginFrame(SDL_Color backgroundColor);
    void endFrame();
+
+   // Shows what the last frame had, without drawing it again. It is lost while not visible.
+   void repeatFrame();
 
    // Keeps what is drawn from now on inside the area.
    void setClipArea(const SDL_Rect &area);
@@ -104,6 +119,7 @@ private:
 
    static constexpr int kFontCount = 4;
 
+   const Screen ownScreen;
    SDL_Window *window = nullptr;
    SDL_Renderer *renderer = nullptr;
    TTF_Font *fonts[kFontCount] = {};

@@ -4,6 +4,8 @@
 #include <iterator>
 
 #include <coreinit/memory.h>
+#include <gx2/state.h>
+#include <gx2/swap.h>
 
 #include "gfx/shapes.h"
 
@@ -35,6 +37,17 @@ std::string firstCharacters(const std::string &text, int characterCount)
 
 } // namespace
 
+void swapScreens()
+{
+   GX2SwapScanBuffers();
+   GX2Flush();
+}
+
+Renderer::Renderer(Screen targetScreen)
+   : ownScreen(targetScreen)
+{
+}
+
 Renderer::~Renderer()
 {
    textCache.clear();
@@ -44,15 +57,17 @@ Renderer::~Renderer()
    if (renderer) SDL_DestroyRenderer(renderer);
    if (window) SDL_DestroyWindow(window);
    TTF_Quit();
-   SDL_Quit();
+   SDL_QuitSubSystem(SDL_INIT_VIDEO);
 }
 
 bool Renderer::initialize()
 {
    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");
-   if (SDL_Init(SDL_INIT_VIDEO) != 0) return false;
+   if (SDL_InitSubSystem(SDL_INIT_VIDEO) != 0) return false;
 
-   window = SDL_CreateWindow(kWindowTitle, 0, 0, kScreenWidth, kScreenHeight, 0);
+   const uint32_t screenFlag = ownScreen == Screen::Tv ? SDL_WINDOW_WIIU_TV_ONLY : 0;
+   window = SDL_CreateWindow(kWindowTitle, 0, 0, kScreenWidth, kScreenHeight,
+                             SDL_WINDOW_WIIU_PREVENT_SWAP | screenFlag);
    if (!window) return false;
 
    renderer =
@@ -83,6 +98,11 @@ bool Renderer::openFonts()
    return true;
 }
 
+Screen Renderer::screen() const
+{
+   return ownScreen;
+}
+
 bool Renderer::isVisible() const
 {
    return (SDL_GetWindowFlags(window) & SDL_WINDOW_SHOWN) != 0;
@@ -101,6 +121,11 @@ void Renderer::endFrame()
    SDL_RenderPresent(renderer);
    discardUnusedTexts();
    ++currentFrame;
+}
+
+void Renderer::repeatFrame()
+{
+   SDL_RenderPresent(renderer);
 }
 
 void Renderer::setClipArea(const SDL_Rect &area)
