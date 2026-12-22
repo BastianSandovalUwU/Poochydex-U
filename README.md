@@ -121,6 +121,7 @@ source/
   ui/                 list, filters, detail, and TV screens, and their components
 assets/
   icon.png            icon of the Wii U Menu, the same drawing as the web app
+  splash_*.png        what each screen shows while the app loads
 data/
   cacert.pem          Mozilla root certificates, embedded in the executable
 CMakeLists.txt

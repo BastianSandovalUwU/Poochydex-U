@@ -445,7 +445,12 @@ The app works on the console, but the result of each check was not written down.
 - [ ] How long the first opening takes, and what happens without a network.
 
 The icon of the Wii U Menu was added on 2026-12-22 (`assets/icon.png`): the one of the web app, over the color of the panels.
-- [ ] Splash screens: `TVSPLASH` (1280x720) and `DRCSPLASH` (854x480) in `wut_create_wuhb`.
+
+The splash screens were added on 2026-12-22, after version 0.1.0: `TVSPLASH` (`assets/splash_tv.png`, 1280x720) and `DRCSPLASH` (`assets/splash_gamepad.png`, 854x480) in `wut_create_wuhb`. The system shows them while it loads the app, before any code of the app runs.
+- They have the same design as the banner of the Homebrew App Store: the drawing of the icon, the name, and the cards of the list.
+- The only text of the app in them is its name: the picture is fixed, so it cannot follow the language.
+- They add 0.8 MB to the `.wuhb`, which goes from 3.1 to 3.9 MB.
+- [ ] See them on a real Wii U, on both screens.
 
 ### Releases
 
@@ -482,71 +487,11 @@ Still out of scope: camera scan, login, hunts, music, profile, and CRUD screens.
 - [x] Types, generations of the forms, and the 28 missing forms: corrected in the API on 2026-12-22. The app shows them without an update.
 - [ ] The rest of the data, mostly pictures, is also corrected in the API, not here. The whole list is in `docs/observaciones-datos-pokemon.md` of the repository of the API, made on 2026-12-22. It has more than section 8.
 
-## 10. PS Vita port (planned, not started)
+## 10. PS Vita port (in its own repository)
 
-Written down on 2026-12-22. **Do not start it until the author asks.** The author has a PS Vita with VitaShell, ready to install and test the app.
+Started on 2026-12-22 in `poochydex-vita`, whose `PLAN.md` has the decisions, the risks, and the stages.
 
-Goal: the same app as on the Wii U, with the same design, controlled with the touchscreen and the buttons.
-
-### Decisions
-
-- **Its own repository**, chosen by the author to keep each console in order. It starts as a copy of the code of this one, and this one does not change.
-- **The shared files keep the same names and folders in both.** A fix, a new name, or a change in the API has to be made in both repositories, and this way it can be copied without adapting it.
-- **The layout is kept in 1280x720.** Multiplied by 0.75 it takes 960x540 of the 960x544 of the Vita: only 2 rows are left over at the top and 2 at the bottom.
-- **Without the second screen:** `ui/tv_screen`, `TvFrames`, and the button that changes the TV are not part of this version.
-
-### What changes
-
-About 900 of the 8200 lines of `source/` belong to the Wii U. The rest only uses SDL2, curl, Jansson, and the standard library. VitaSDK has a version for Macs with Apple chips, and packages of SDL2, SDL2_image, SDL2_ttf, curl, and Jansson.
-
-| Part | On the Wii U | On the Vita |
-|------|--------------|-------------|
-| `main.cpp` | `WHBProc`, two renderers, startup errors in the WHB console | Its own startup and exit, one renderer, another way to show the startup errors |
-| `net/network` | `nn::ac` | The network modules of the system |
-| `platform/worker_thread` | `OSSetThreadPriority` | The priority of the Vita threads |
-| `input/gamepad` | VPAD | Buttons and front touch panel |
-| `input/wireless_controllers` | KPAD | Not needed |
-| `gfx/renderer` | GX2 swap, `OSTime`, system font | SDL swaps the screen, SDL timers, font inside the app |
-| `cache/sd_cache` | `fs:/vol/external01/poochydex/` | `ux0:data/poochydex/` |
-| Package | `.wuhb` with an icon | `.vpk` with an icon and the pictures of the LiveArea |
-
-Buttons, by their position on the GamePad except for ✕ and ○:
-
-| Button | Action |
-|--------|--------|
-| D-pad, left stick | Move |
-| ✕ / ○ | Open or mark / back |
-| △ | Filters in the list, shiny in the detail |
-| □ | Try again, clear the filters |
-| L / R | Page in the list, previous and next Pokémon in the detail. The Vita has no ZL and ZR, and no screen uses both pairs |
-| Start | Language |
-
-`ButtonLayout` needs a third entry, and each `ButtonText` its names.
-
-### Risks
-
-- **Size.** The screen has 5 inches and the GamePad 6.2, so everything would be 20 % smaller. A button at the bottom, with its touch margin, would go from 4.7 to 3.8 mm high. The texts and the buttons have to grow, which can mean fewer cards in each row.
-- **Speed.** The processor is slower. The 512x512 models are the heaviest part: there may have to be fewer image workers than the 4 of the GamePad.
-- **Suspension.** After waking up, the connections may be broken. The app has to recover on its own.
-- **Font.** It needs a free one with the accents, ♀, ♂, the arrows, and ✕ ○ △ □.
-- **HTTPS.** Its curl uses OpenSSL instead of Mbed TLS, and by default looks for the certificates of the system. The embedded ones have to be used, like here. It also looks up the names of the hosts without a thread of its own: check that closing the app does not have to wait for it.
-- **Emulator.** Vita3K works on Mac, but it is experimental, and nobody has checked whether its network is enough for this app. The real tests are on the console.
-
-### Stages
-
-- [ ] **Stage 1: minimal test.** The author creates the repository. Install VitaSDK and make a `.vpk` that gets HTTPS and JSON from the three hosts, like Phase 0. This section moves to the `PLAN.md` of the new repository, which also needs its own `CLAUDE.md`, `README.md`, and `LICENSE`.
-- [ ] **Stage 2: copy the code.** Bring `source/` without the second screen and the wireless controllers, and replace the parts of the table above until it builds without warnings.
-- [ ] **Stage 3: list.** Drawing, font, buttons, touchscreen, and cache. Measure the fps and the loading times on the console before going on.
-- [ ] **Stage 4: detail, filters, and evolutions.** They should need few changes.
-- [ ] **Stage 5: finish.** Sizes of texts and buttons, suspension, LiveArea, and release.
-
-The release needs its own list of licenses: the Vita has other versions of the libraries, OpenSSL, and the font.
-
-### To decide when it starts
-
-- Name of the repository, name of the app, and its title ID (nine characters).
-- Which font to use.
-- Whether the PlayStation TV is supported, which has no touchscreen.
+The shared files keep the same names and folders in both repositories. A fix, a new name, or a change in the API has to be made in both.
 
 ## 11. Open questions
 

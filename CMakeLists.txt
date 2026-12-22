@@ -10,6 +10,8 @@ wut_create_wuhb(${PROJECT_NAME}
 	NAME      "Poochydex U"
 	SHORTNAME "Poochydex U"
 	ICON      assets/icon.png
+	TVSPLASH  assets/splash_tv.png
+	DRCSPLASH assets/splash_gamepad.png
 )
 dkp_target_generate_symbol_list(${PROJECT_NAME})
 

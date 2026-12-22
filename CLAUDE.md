@@ -103,6 +103,7 @@ source/
   ui/                         shared parts: bars, Poké Ball card, type badges, spinner, labels,
                               failure message, colors of the forms, theme
 assets/icon.png       icon of the Wii U Menu (128x128, without transparency)
+assets/splash_*.png   what each screen shows while the app loads (TV 1280x720, GamePad 854x480)
 data/cacert.pem       embedded root certificates (refresh from https://curl.se/ca/cacert.pem)
 LICENSE               MIT License, for the code of this project
 THIRD_PARTY_LICENSES.txt licenses of the libraries inside the app: update it when one changes
@@ -125,5 +126,5 @@ Summary only; details in [PLAN.md](PLAN.md).
 - [x] **Phase 2**: detail screen (Home model, shiny, types, abilities, stats, Pokédex entry). Checked in Cemu and on a real Wii U.
 - [x] **Phase 3**: filters, es/en language toggle, touchscreen, dual screen, evolution chain, Wiimote / Classic / Pro Controller. Checked in Cemu and on a real Wii U, except the wireless controllers, not confirmed there yet.
 - [x] **Version 0.1.0**: published on 2026-12-22. The rest of the pending work is in section 9 of PLAN.md.
-- [ ] **PS Vita port**: planned in section 10 of PLAN.md, in its own repository. Do not start it until the author asks.
+- [ ] **PS Vita port**: started on 2026-12-22 in its own repository, `poochydex-vita`, which has its own plan.
 - Out of scope for now: moves, locations, cries, camera, login, hunts, music, profile.
