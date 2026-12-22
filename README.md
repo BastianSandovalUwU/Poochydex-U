@@ -23,13 +23,13 @@ It also works in the [Cemu](https://cemu.info/) emulator: see [Running](#running
 | Phase | Description | Status |
 |-------|-------------|--------|
 | 0 | HTTPS connection (curl + mbedTLS) and JSON parsing in a console | ✅ Done |
-| 1 | Pokémon list with graphics (SDL2), icons, and SD card cache | ✅ Works in Cemu, real hardware pending |
-| 2 | Detail screen: Home model, shiny, types, abilities, stats, and Pokédex entry | ✅ Works in Cemu, real hardware pending |
-| 3 | Spanish / English toggle | ✅ Works in Cemu, real hardware pending |
-| 3 | Generation and form filters | ✅ Works in Cemu, real hardware pending |
-| 3 | Touchscreen | ✅ Works in Cemu, real hardware pending |
-| 3 | Dual screen | ✅ Works in Cemu, real hardware pending |
-| 3 | Evolution chain | ✅ Works in Cemu, real hardware pending |
+| 1 | Pokémon list with graphics (SDL2), icons, and SD card cache | ✅ Done |
+| 2 | Detail screen: Home model, shiny, types, abilities, stats, and Pokédex entry | ✅ Done |
+| 3 | Spanish / English toggle | ✅ Done |
+| 3 | Generation and form filters | ✅ Done |
+| 3 | Touchscreen | ✅ Done |
+| 3 | Dual screen | ✅ Done |
+| 3 | Evolution chain | ✅ Done |
 | 3 | Wiimote, Classic Controller, and Pro Controller | ✅ Works in Cemu, real hardware pending |
 
 The app opens on the list of all 1025 Pokémon, and each one has its own detail screen. The filters reduce the list to some generations, and add the Alola, Galar, Paldea, Hisui, Gigantamax, and Mega forms to it. The detail screen also shows the evolution family, with what each one needs to evolve. Everything is saved on the SD card (`SD:/poochydex/`), so what has already been seen loads right away and also works offline.

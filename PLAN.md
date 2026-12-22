@@ -87,7 +87,7 @@ Problems found and solved:
 - **WHB console font has no UTF-8:** on-screen text must be ASCII until SDL2_ttf is in place.
 - **Editor errors:** clangd needs `.clangd` (strips GCC-only flags, adds devkitPPC C++ headers) plus `build/compile_commands.json`.
 
-## 6. Phase 1: list screen (done in Cemu, pending real hardware)
+## 6. Phase 1: list screen (done)
 
 Goal: browse all 1025 Pokémon in a grid with icons, using the GamePad.
 
@@ -129,7 +129,7 @@ Still to check on real hardware:
 - Type names inside their badges: the console font may be wider than the one in Cemu.
 - HOME menu: opening it, returning, and exiting. Exiting while the console is still connecting to the network may take a few seconds, because `ACConnect()` cannot be cancelled.
 
-## 7. Phase 2: detail screen (done in Cemu, pending real hardware)
+## 7. Phase 2: detail screen (done)
 
 Goal: see everything about one Pokémon, one button away from the list.
 
@@ -178,14 +178,14 @@ Still to check on real hardware:
 - How long `ACConnect()` blocks without a network.
 - The layout with the console font. A paragraph that does not fit uses a smaller size.
 
-## 8. Phase 3: extras (done in Cemu, pending real hardware)
+## 8. Phase 3: extras (done)
 
-- [x] es / en language toggle. Checked in Cemu; real hardware pending.
-- [x] Generation and form filters (same rules as the Angular filter, section 2). Checked in Cemu; real hardware pending.
-- [x] Touchscreen on the GamePad. Checked in Cemu; real hardware pending.
-- [x] Dual screen: list on the GamePad, detail on the TV. Checked in Cemu; real hardware pending.
-- [x] Evolution chain (`evolution_chain.url` from the species). Checked in Cemu; real hardware pending.
-- [x] Wiimote, Classic Controller, and Pro Controller support. Checked in Cemu with simulated buttons; real hardware pending.
+- [x] es / en language toggle. Checked in Cemu and on a real Wii U.
+- [x] Generation and form filters (same rules as the Angular filter, section 2). Checked in Cemu and on a real Wii U.
+- [x] Touchscreen on the GamePad. Checked in Cemu and on a real Wii U.
+- [x] Dual screen: list on the GamePad, detail on the TV. Checked in Cemu and on a real Wii U.
+- [x] Evolution chain (`evolution_chain.url` from the species). Checked in Cemu and on a real Wii U.
+- [x] Wiimote, Classic Controller, and Pro Controller support. Checked in Cemu with simulated buttons; not confirmed on a real Wii U yet.
 
 ### Language toggle
 
@@ -433,11 +433,11 @@ Still to check on real hardware:
 
 ## 9. Pending work
 
-Agreed on 2026-12-22: the author tests the app on a real Wii U first. The rest waits for those results, and nothing of it has been started.
+The author tested the app on a real Wii U on 2026-12-22 and decided to publish it as a normal release. Nothing of the rest has been started.
 
-### Next: test on a real Wii U
+### Details to confirm on a real Wii U
 
-Each phase has its own list under "Still to check on real hardware". The most important:
+The app works on the console, but the result of each check was not written down. Each phase has its own list under "Still to check on real hardware". The most important:
 - [ ] The list, the filters, and both screens keep the 60 fps. This is the biggest risk: the console is slower than Cemu on a modern computer.
 - [ ] The console font does not cut any text, and has ♀, ♂, and the arrows ← → ↑ ↓.
 - [ ] The buttons at the bottom and the biggest evolution families can be tapped with a finger.
@@ -449,7 +449,7 @@ The icon of the Wii U Menu was added on 2026-12-22 (`assets/icon.png`): the one 
 
 ### Releases
 
-Prepared on 2026-12-22, not published yet: version 0.1.0, as a pre-release until it is tested on a console.
+Prepared on 2026-12-22, not published yet: version 0.1.0, as a normal release.
 
 - Each GitHub release has two files: `poochydex_u.wuhb` and `THIRD_PARTY_LICENSES.txt`. There is no zip with a `wiiu` folder: copying it with Finder can replace the one of the SD card, with Aroma inside.
 - The name of the `.wuhb` never changes. With another one, an update would appear twice in the Wii U Menu.
