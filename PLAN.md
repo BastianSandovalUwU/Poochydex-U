@@ -449,7 +449,7 @@ The icon of the Wii U Menu was added on 2026-12-22 (`assets/icon.png`): the one 
 
 ### Releases
 
-Prepared on 2026-12-22, not published yet: version 0.1.0, as a normal release.
+Version 0.1.0 was published on 2026-12-22, as a normal release.
 
 - Each GitHub release has two files: `poochydex_u.wuhb` and `THIRD_PARTY_LICENSES.txt`. There is no zip with a `wiiu` folder: copying it with Finder can replace the one of the SD card, with Aroma inside.
 - The name of the `.wuhb` never changes. With another one, an update would appear twice in the Wii U Menu.
@@ -481,6 +481,72 @@ Still out of scope: camera scan, login, hunts, music, profile, and CRUD screens.
 
 - [ ] Correct the data in the API, not here. The whole list is in `docs/observaciones-datos-pokemon.md` of the repository of the API, made on 2026-12-22. It has more than section 8: 33 of the 1025 normal Pokémon also have wrong types (Nidoqueen, Chingling, Pheromosa), and 21 have them in another order.
 
-## 10. Open questions
+## 10. PS Vita port (planned, not started)
+
+Written down on 2026-12-22. **Do not start it until the author asks.** The author has a PS Vita with VitaShell, ready to install and test the app.
+
+Goal: the same app as on the Wii U, with the same design, controlled with the touchscreen and the buttons.
+
+### Decisions
+
+- **Its own repository**, chosen by the author to keep each console in order. It starts as a copy of the code of this one, and this one does not change.
+- **The shared files keep the same names and folders in both.** A fix, a new name, or a change in the API has to be made in both repositories, and this way it can be copied without adapting it.
+- **The layout is kept in 1280x720.** Multiplied by 0.75 it takes 960x540 of the 960x544 of the Vita: only 2 rows are left over at the top and 2 at the bottom.
+- **Without the second screen:** `ui/tv_screen`, `TvFrames`, and the button that changes the TV are not part of this version.
+
+### What changes
+
+About 900 of the 8200 lines of `source/` belong to the Wii U. The rest only uses SDL2, curl, Jansson, and the standard library. VitaSDK has a version for Macs with Apple chips, and packages of SDL2, SDL2_image, SDL2_ttf, curl, and Jansson.
+
+| Part | On the Wii U | On the Vita |
+|------|--------------|-------------|
+| `main.cpp` | `WHBProc`, two renderers, startup errors in the WHB console | Its own startup and exit, one renderer, another way to show the startup errors |
+| `net/network` | `nn::ac` | The network modules of the system |
+| `platform/worker_thread` | `OSSetThreadPriority` | The priority of the Vita threads |
+| `input/gamepad` | VPAD | Buttons and front touch panel |
+| `input/wireless_controllers` | KPAD | Not needed |
+| `gfx/renderer` | GX2 swap, `OSTime`, system font | SDL swaps the screen, SDL timers, font inside the app |
+| `cache/sd_cache` | `fs:/vol/external01/poochydex/` | `ux0:data/poochydex/` |
+| Package | `.wuhb` with an icon | `.vpk` with an icon and the pictures of the LiveArea |
+
+Buttons, by their position on the GamePad except for ✕ and ○:
+
+| Button | Action |
+|--------|--------|
+| D-pad, left stick | Move |
+| ✕ / ○ | Open or mark / back |
+| △ | Filters in the list, shiny in the detail |
+| □ | Try again, clear the filters |
+| L / R | Page in the list, previous and next Pokémon in the detail. The Vita has no ZL and ZR, and no screen uses both pairs |
+| Start | Language |
+
+`ButtonLayout` needs a third entry, and each `ButtonText` its names.
+
+### Risks
+
+- **Size.** The screen has 5 inches and the GamePad 6.2, so everything would be 20 % smaller. A button at the bottom, with its touch margin, would go from 4.7 to 3.8 mm high. The texts and the buttons have to grow, which can mean fewer cards in each row.
+- **Speed.** The processor is slower. The 512x512 models are the heaviest part: there may have to be fewer image workers than the 4 of the GamePad.
+- **Suspension.** After waking up, the connections may be broken. The app has to recover on its own.
+- **Font.** It needs a free one with the accents, ♀, ♂, the arrows, and ✕ ○ △ □.
+- **HTTPS.** Its curl uses OpenSSL instead of Mbed TLS, and by default looks for the certificates of the system. The embedded ones have to be used, like here. It also looks up the names of the hosts without a thread of its own: check that closing the app does not have to wait for it.
+- **Emulator.** Vita3K works on Mac, but it is experimental, and nobody has checked whether its network is enough for this app. The real tests are on the console.
+
+### Stages
+
+- [ ] **Stage 1: minimal test.** The author creates the repository. Install VitaSDK and make a `.vpk` that gets HTTPS and JSON from the three hosts, like Phase 0. This section moves to the `PLAN.md` of the new repository, which also needs its own `CLAUDE.md`, `README.md`, and `LICENSE`.
+- [ ] **Stage 2: copy the code.** Bring `source/` without the second screen and the wireless controllers, and replace the parts of the table above until it builds without warnings.
+- [ ] **Stage 3: list.** Drawing, font, buttons, touchscreen, and cache. Measure the fps and the loading times on the console before going on.
+- [ ] **Stage 4: detail, filters, and evolutions.** They should need few changes.
+- [ ] **Stage 5: finish.** Sizes of texts and buttons, suspension, LiveArea, and release.
+
+The release needs its own list of licenses: the Vita has other versions of the libraries, OpenSSL, and the font.
+
+### To decide when it starts
+
+- Name of the repository, name of the app, and its title ID (nine characters).
+- Which font to use.
+- Whether the PlayStation TV is supported, which has no touchscreen.
+
+## 11. Open questions
 
 - Whether to move the heavy PokéAPI aggregation (moves, abilities) into the Poochydex API to reduce requests from the console.

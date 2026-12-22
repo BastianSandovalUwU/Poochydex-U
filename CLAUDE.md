@@ -124,5 +124,6 @@ Summary only; details in [PLAN.md](PLAN.md).
 - [x] **Phase 1**: SDL2 list (grid, icons loaded in the background, cache in `fs:/vol/external01/poochydex/`). Checked in Cemu and on a real Wii U.
 - [x] **Phase 2**: detail screen (Home model, shiny, types, abilities, stats, Pokédex entry). Checked in Cemu and on a real Wii U.
 - [x] **Phase 3**: filters, es/en language toggle, touchscreen, dual screen, evolution chain, Wiimote / Classic / Pro Controller. Checked in Cemu and on a real Wii U, except the wireless controllers, not confirmed there yet.
-- [ ] **Next**: publish version 0.1.0. The rest of the pending work is in section 9 of PLAN.md.
+- [x] **Version 0.1.0**: published on 2026-12-22. The rest of the pending work is in section 9 of PLAN.md.
+- [ ] **PS Vita port**: planned in section 10 of PLAN.md, in its own repository. Do not start it until the author asks.
 - Out of scope for now: moves, locations, cries, camera, login, hunts, music, profile.
