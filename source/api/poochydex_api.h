@@ -44,6 +44,9 @@ struct PokemonSummary {
    std::string homeShinyUrl;
 };
 
+// "meowth-galar" -> Galar. Empty for the forms that are in no group.
+std::optional<FormGroup> findFormGroup(const std::string &identifier);
+
 // Both return an empty list when the JSON does not have the expected shape.
 std::vector<PokemonSummary> parsePokemonList(const std::string &responseBody);
 

@@ -63,6 +63,9 @@ source/
   api/pokeapi.{h,cpp}         PokéAPI URLs and parsing of its responses
   api/pokemon_detail.{h,cpp}  PokemonDetail and its format on the SD card
   api/detail_loader.{h,cpp}   loads the details: one thread for the SD card, another for PokéAPI
+  api/evolution_family.h      the members of a family and how each one evolves
+  api/evolution_loader.{h,cpp} loads the families on a worker thread, only when they are opened
+  api/fetch.{h,cpp}           GET that answers a load failure, shared by the loaders
   api/load_failure.h          why something could not be loaded
   api/json.{h,cpp}            helpers over jansson
   cache/sd_cache.{h,cpp}      files under fs:/vol/external01/poochydex/
@@ -74,7 +77,7 @@ source/
   input/touch_screen.{h,cpp}  what the finger does as gestures: tap, drag, swipe
   localization/language.h     the languages and the texts that exist in both
   localization/texts.h        everything the app says, in both languages
-  localization/names.{h,cpp}  official names of Pokémon, forms, games, and types
+  localization/names.{h,cpp}  official names of Pokémon, forms, games, types, items, and moves
   net/http.{h,cpp}            curl wrapper: GET into memory, User-Agent, certificates, cancellation
   net/network.{h,cpp}         internet connection (nn::ac)
   platform/worker_thread.{h,cpp} priority of the worker threads
@@ -89,6 +92,8 @@ source/
   ui/detail_screen.{h,cpp}    the detail on the GamePad: its controls and what it loads
   ui/detail_view.{h,cpp}      draws the detail on both screens; its parts are ui/detail_card and
                               ui/stats_table
+  ui/evolution_panel.{h,cpp}  the family, in the place of the panels of the detail
+  ui/evolution_label.{h,cpp}  what a Pokémon needs to evolve, as a text
   ui/tv_screen.{h,cpp}        what the TV shows: follows the list or the detail of the GamePad
   ui/touch_buttons.{h,cpp}    the controls written on the screen, which can be touched
   ui/                         shared parts: bars, Poké Ball card, type badges, spinner, labels,
@@ -101,6 +106,7 @@ data/cacert.pem       embedded root certificates (refresh from https://curl.se/c
 - List: own API `https://poochy-dex-api-node-js.vercel.app/api/pokemon` (1025 Pokémon, `data[]` with `number`, `name`, `type`, `type2`, `generationId`, `sprites`).
 - Alternate forms: `https://poochy-dex-api-node-js.vercel.app/api/pokemon-forms`, same shape. Their `generationId` is mostly 0: like in the web app, the one of their species is used. Our own API has priority; the types and pictures it lacks come from `api/known_forms.cpp` and PokéAPI.
 - Detail: PokéAPI `https://pokeapi.co/api/v2/pokemon/{number}/`, the species URL that it answers, and `/ability/{name}/`. Always by number, also the forms (from 10001 on): some names in our own API do not exist there. Skip the `moves` array when parsing: it is most of the payload.
+- Evolutions: `evolution_chain.url` of `https://pokeapi.co/api/v2/pokemon-species/{number}/`. Only the ways marked as `is_default` are shown. A new item or move needs its name in `localization/names.cpp`.
 - Sprites: PNG/JPEG on `i.imgur.com` (128×128 icon, 512×512 Home model). Requires a `User-Agent`. The own API has no shiny models from #494 on: those come from the PokéAPI sprites repository.
 
 ## Plan
@@ -110,5 +116,5 @@ Summary only; details in [PLAN.md](PLAN.md).
 - [x] **Phase 0**: HTTPS + JSON in a console against all three hosts.
 - [x] **Phase 1**: SDL2 list (grid, icons loaded in the background, cache in `fs:/vol/external01/poochydex/`). Checked in Cemu; real hardware pending.
 - [x] **Phase 2**: detail screen (Home model, shiny, types, abilities, stats, Pokédex entry). Checked in Cemu; real hardware pending.
-- [ ] **Phase 3**: filters, es/en language toggle, touchscreen, dual screen, evolution chain. The language toggle, the filters, the touchscreen, and the dual screen are done and checked in Cemu.
+- [ ] **Phase 3**: filters, es/en language toggle, touchscreen, dual screen, evolution chain. All done and checked in Cemu; real hardware and the Wiimote / Pro Controller support pending.
 - Out of scope for now: moves, locations, cries, camera, login, hunts, music, profile.

@@ -49,6 +49,25 @@ void PokemonSelection::select(int pokemonIndex)
    chosenPosition = visiblePositions[selectedIndex];
 }
 
+void PokemonSelection::selectSpecies(int number)
+{
+   const api::PokemonSummary *pokemon = species(number);
+   if (!pokemon) return;
+   chosenPosition = (int)(pokemon - allPokemon.data());
+   if (!currentFilter.accepts(*pokemon)) currentFilter = {};
+   applyFilter();
+}
+
+const api::PokemonSummary *PokemonSelection::species(int number) const
+{
+   // The forms come after their species.
+   const auto pokemon = std::lower_bound(allPokemon.begin(), allPokemon.end(), number,
+                                         [](const api::PokemonSummary &entry, int wantedNumber) {
+                                            return entry.number < wantedNumber;
+                                         });
+   return pokemon != allPokemon.end() && pokemon->number == number ? &*pokemon : nullptr;
+}
+
 bool PokemonSelection::isLoaded() const
 {
    return !allPokemon.empty();

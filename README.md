@@ -15,9 +15,10 @@
 | 3 | Generation and form filters | ✅ Works in Cemu, real hardware pending |
 | 3 | Touchscreen | ✅ Works in Cemu, real hardware pending |
 | 3 | Dual screen | ✅ Works in Cemu, real hardware pending |
-| 3 | Evolution chain | ⏳ Pending |
+| 3 | Evolution chain | ✅ Works in Cemu, real hardware pending |
+| 3 | Wiimote / Pro Controller | ⏳ Pending |
 
-The app opens on the list of all 1025 Pokémon, and each one has its own detail screen. The filters reduce the list to some generations, and add the Alola, Galar, Paldea, Hisui, Gigantamax, and Mega forms to it. Everything is saved on the SD card (`SD:/poochydex/`), so what has already been seen loads right away and also works offline.
+The app opens on the list of all 1025 Pokémon, and each one has its own detail screen. The filters reduce the list to some generations, and add the Alola, Galar, Paldea, Hisui, Gigantamax, and Mega forms to it. The detail screen also shows the evolution family, with what each one needs to evolve. Everything is saved on the SD card (`SD:/poochydex/`), so what has already been seen loads right away and also works offline.
 
 The list is on the GamePad, and the TV shows the detail of the selected Pokémon. The − button changes to the same picture on both screens, and back.
 
@@ -25,10 +26,10 @@ It starts in Spanish. The + button switches between Spanish and English at any t
 
 | Control | In the list | In the filters | In the detail screen |
 |---------|-------------|----------------|----------------------|
-| D-pad / left stick | Move the selection | Move between the filters | |
+| D-pad / left stick | Move the selection | Move between the filters | Move between the evolutions, when they are open |
 | L / R | Previous / next page | | |
-| A | Open the selected Pokémon | Mark or unmark the filter | |
-| B | | Close the filters | Back to the list |
+| A | Open the selected Pokémon | Mark or unmark the filter | Show the evolutions; there, open the selected one |
+| B | | Close the filters | Close the evolutions; back to the list |
 | X | Open the filters | Close the filters | Normal / shiny |
 | Y | Try again after a connection error | Remove all the filters | Try again after a connection error |
 | ZL / ZR | | | Previous / next Pokémon |
@@ -40,7 +41,7 @@ Everything can also be done on the touchscreen of the GamePad, except exiting:
 
 | Gesture | In the list | In the filters | In the detail screen |
 |---------|-------------|----------------|----------------------|
-| Tap | Open that Pokémon | Mark or unmark that filter; outside the panel, close it | On the picture: normal / shiny |
+| Tap | Open that Pokémon | Mark or unmark that filter; outside the panel, close it | On the picture: normal / shiny. On an evolution: open it |
 | Drag up or down | Move the list. The bar on the right goes through it faster | | |
 | Swipe left / right | | | Next / previous Pokémon |
 
@@ -100,7 +101,7 @@ CMakeLists.txt
 ## Data sources
 
 - [Poochydex API](https://poochy-dex-api-node-js.vercel.app/api/pokemon): list of Pokémon and of their alternate forms, and their sprites.
-- [PokéAPI](https://pokeapi.co/): details for each Pokémon and species, the shiny models from #494 on, and the types and sprites that the Poochydex API lacks for the alternate forms.
+- [PokéAPI](https://pokeapi.co/): details for each Pokémon and species, the evolution families, the shiny models from #494 on, and the types and sprites that the Poochydex API lacks for the alternate forms.
 - Root certificates: [Mozilla bundle published by curl](https://curl.se/docs/caextract.html).
 
 ## Disclaimer

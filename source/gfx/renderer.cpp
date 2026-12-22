@@ -35,6 +35,20 @@ std::string firstCharacters(const std::string &text, int characterCount)
    return text.substr(0, byteCount);
 }
 
+float leftOf(TextAlignment alignment, const SDL_FRect &area, int width)
+{
+   if (alignment == TextAlignment::Center) return area.x + (area.w - width) / 2;
+   if (alignment == TextAlignment::Right) return area.x + area.w - width;
+   return area.x;
+}
+
+int fontAlignmentOf(TextAlignment alignment)
+{
+   if (alignment == TextAlignment::Center) return TTF_WRAPPED_ALIGN_CENTER;
+   if (alignment == TextAlignment::Right) return TTF_WRAPPED_ALIGN_RIGHT;
+   return TTF_WRAPPED_ALIGN_LEFT;
+}
+
 } // namespace
 
 void swapScreens()
@@ -164,9 +178,7 @@ float Renderer::drawText(const std::string &text, const SDL_FRect &area, FontSiz
    const CachedText *cachedText = findOrRenderText(text, {fontSize, (int)area.w, 0});
    if (!cachedText) return 0;
 
-   float left = area.x;
-   if (alignment == TextAlignment::Center) left += (area.w - cachedText->width) / 2;
-   if (alignment == TextAlignment::Right) left += area.w - cachedText->width;
+   const float left = leftOf(alignment, area, cachedText->width);
    const float top = area.y + (area.h - cachedText->height) / 2;
 
    // Whole pixels keep the letters sharp.
@@ -183,13 +195,14 @@ float Renderer::measureText(const std::string &text, FontSize fontSize)
 }
 
 void Renderer::drawParagraph(const std::string &text, const SDL_FRect &area, FontSize fontSize,
-                             SDL_Color color)
+                             SDL_Color color, TextAlignment alignment)
 {
-   const CachedText *cachedText = findOrRenderText(text, {fontSize, (int)area.w, (int)area.h});
+   const CachedText *cachedText =
+      findOrRenderText(text, {fontSize, (int)area.w, (int)area.h, alignment});
    if (!cachedText) return;
 
-   const SDL_FRect textArea = {area.x, area.y, (float)cachedText->width,
-                               (float)cachedText->height};
+   const float left = std::round(leftOf(alignment, area, cachedText->width));
+   const SDL_FRect textArea = {left, area.y, (float)cachedText->width, (float)cachedText->height};
    drawTexture(cachedText->texture.get(), textArea, color);
 }
 
@@ -233,7 +246,9 @@ SurfacePointer Renderer::renderLine(const std::string &text, const TextLayout &l
 SurfacePointer Renderer::renderParagraph(const std::string &text, const TextLayout &layout) const
 {
    SurfacePointer surface;
+   const int fontAlignment = fontAlignmentOf(layout.paragraphAlignment);
    for (int fontIndex = static_cast<int>(layout.fontSize); fontIndex >= 0; --fontIndex) {
+      TTF_SetFontWrappedAlign(fonts[fontIndex], fontAlignment);
       surface.reset(TTF_RenderUTF8_Blended_Wrapped(fonts[fontIndex], text.c_str(), kWhite,
                                                    layout.maximumWidth));
       if (surface && surface->h <= layout.paragraphHeight) break;
@@ -262,7 +277,9 @@ const Renderer::CachedText *Renderer::findOrRenderText(const std::string &text,
    if (text.empty()) return nullptr;
    const std::string cacheKey = std::to_string(static_cast<int>(layout.fontSize)) + "/" +
                                 std::to_string(layout.maximumWidth) + "/" +
-                                std::to_string(layout.paragraphHeight) + "/" + text;
+                                std::to_string(layout.paragraphHeight) + "/" +
+                                std::to_string(static_cast<int>(layout.paragraphAlignment)) + "/" +
+                                text;
    auto cacheEntry = textCache.find(cacheKey);
    if (cacheEntry == textCache.end()) {
       if (OSTicksToMilliseconds(textPreparationTime) >= kTextMillisecondsPerFrame) return nullptr;

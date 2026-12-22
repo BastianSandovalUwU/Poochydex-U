@@ -83,10 +83,10 @@ public:
    // left for the next frames.
    float measureText(const std::string &text, FontSize fontSize);
 
-   // Starts at the top left corner of the area and takes as many lines as it needs. When it does
+   // Starts at the top of the area and takes as many lines as it needs. When it does
    // not fit in the area, it is drawn with a smaller font.
    void drawParagraph(const std::string &text, const SDL_FRect &area, FontSize fontSize,
-                      SDL_Color color);
+                      SDL_Color color, TextAlignment alignment = TextAlignment::Left);
 
    TexturePointer createTexture(SDL_Surface *surface);
 
@@ -99,6 +99,7 @@ private:
       int maximumWidth;
       // Zero for texts of a single line.
       int paragraphHeight;
+      TextAlignment paragraphAlignment = TextAlignment::Left;
    };
 
    struct CachedText {

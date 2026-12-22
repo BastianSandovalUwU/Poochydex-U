@@ -1,6 +1,7 @@
 #pragma once
 
 #include "api/detail_loader.h"
+#include "api/evolution_loader.h"
 #include "api/pokemon_catalog.h"
 #include "gfx/renderer.h"
 #include "gfx/texture_loader.h"
@@ -43,6 +44,7 @@ private:
    Settings settings;
    api::PokemonCatalog catalog;
    api::DetailLoader detailLoader;
+   api::EvolutionLoader evolutionLoader;
    PokemonSelection selection;
    TouchButtons touchButtons;
    ListScreen listScreen;

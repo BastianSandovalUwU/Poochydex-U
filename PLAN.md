@@ -184,7 +184,7 @@ Still to check on real hardware:
 - [x] Generation and form filters (same rules as the Angular filter, section 2). Checked in Cemu; real hardware pending.
 - [x] Touchscreen on the GamePad. Checked in Cemu; real hardware pending.
 - [x] Dual screen: list on the GamePad, detail on the TV. Checked in Cemu; real hardware pending.
-- [ ] Evolution chain (`evolution_chain.url` from the species).
+- [x] Evolution chain (`evolution_chain.url` from the species). Checked in Cemu; real hardware pending.
 - [ ] Wiimote / Pro Controller support.
 
 ### Language toggle
@@ -350,6 +350,48 @@ Problems found and solved:
 Still to check on real hardware:
 - That both pictures keep the 60 fps, and that the TV does not take long to follow the GamePad.
 - That the edges of the TV do not cut anything.
+
+### Evolution chain
+
+Goal: see the family of a Pokémon and what each one needs to evolve, and go from one to another.
+
+What it does:
+- A in the detail screen replaces the panels on the right with the family, in one column for each stage. The card on the left stays.
+- Each evolution has its icon, its name, and its condition ("Nivel 16", "Piedra Agua", "Amistad, de noche"), in both languages.
+- The D-pad and A, or a tap, open another member, and its family stays on the screen. B goes back to the panels, and B again to the list.
+- The TV keeps showing the whole detail, so both can be seen at the same time.
+
+Decisions:
+- **The family is only requested when it is opened**, and never with the detail. It is saved in `evolutions/{number}.json` for all its members, so it is downloaded once. The details that were already saved are still valid.
+- **Only the way that PokéAPI marks as default is shown.** Some evolutions have one way for each group of games, and all of them do not fit.
+- **The members are always the normal species**, like in the web app. When only a regional form evolves, the condition says so ("Nivel 28, forma de Galar").
+- **Opening a member that the filters hide removes the filters.** The alternative was to ignore the button.
+- **The names of the 50 items and 13 moves are a table in `localization/names.cpp`**, instead of more requests.
+- **Phione and Manaphy appear as not evolving:** PokéAPI has them as a family, but without a condition, because Manaphy only breeds Phione.
+
+Checks (2026-12-22):
+
+| Check | Result |
+|-------|--------|
+| The 540 families of PokéAPI | The 1025 species are in them, with the right previous stage and the same levels as the PokéAPI tables |
+| The texts of the special conditions, in both languages | Read one by one, correct |
+| Families of every shape, from one member to the nine of Eevee | All fit |
+| First download of a family, and both screens, in Cemu 2.6 | Correct |
+| Opening details and families without anything saved, in Cemu 2.6 | 60 fps, and no frame over 20 ms in three passes |
+| List visible, from the SD card | 0.37 to 0.41 s after SDL starts. The previous version took 0.42 s in the same session |
+| Four random sessions, looking for memory errors and undefined behavior | None |
+
+Also checked on the desktop build: no connection (Y tries again), damaged responses, and a member hidden by the filters.
+
+Problems found and solved:
+- **An address with an unexpected format caused an overflow** when its number was read. Now it counts as missing.
+- **The icons were too small** in the families with few members: the cells have three sizes.
+
+When a new generation arrives, the items and moves that its evolutions need have to be added to `localization/names.cpp`.
+
+Still to check on real hardware:
+- That the cells of the biggest families can be tapped with a finger: they are 42 px high, about 5 mm.
+- That opening a family keeps the 60 fps.
 
 ## 9. Open questions
 

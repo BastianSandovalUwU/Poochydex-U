@@ -9,14 +9,21 @@ namespace {
 
 constexpr SDL_FRect kSwipeArea = {0, kHeaderHeight, gfx::kScreenWidth, kFooterTop - kHeaderHeight};
 
-const std::vector<Control> kControls = {
-   {texts::controls::kPrevious, input::Action::PreviousPokemon},
-   {texts::controls::kNext, input::Action::NextPokemon},
-   {texts::controls::kShiny, input::Action::ToggleShiny},
-   {texts::controls::kLanguage, input::Action::ToggleLanguage},
-   {texts::controls::kBack, input::Action::Back},
-   {texts::controls::kExit, std::nullopt},
-};
+// In the evolutions, A opens the one that has the focus: it has to be tapped itself.
+std::vector<Control> availableControls(bool hasOpenEvolutions)
+{
+   const Control openControl = {texts::controls::kOpen, std::nullopt};
+   const Control evolutionsControl = {texts::controls::kEvolutions, input::Action::Open};
+   return {
+      {texts::controls::kPrevious, input::Action::PreviousPokemon},
+      {texts::controls::kNext, input::Action::NextPokemon},
+      hasOpenEvolutions ? openControl : evolutionsControl,
+      {texts::controls::kShiny, input::Action::ToggleShiny},
+      {texts::controls::kLanguage, input::Action::ToggleLanguage},
+      {texts::controls::kBack, input::Action::Back},
+      {texts::controls::kExit, std::nullopt},
+   };
+}
 
 // The next one first, because it is the most likely to be opened.
 constexpr int kPreloadedNeighbors[] = {1, -1};
@@ -26,18 +33,29 @@ constexpr int kPreloadedNeighbors[] = {1, -1};
 DetailScreen::DetailScreen(gfx::Renderer &targetRenderer, gfx::TextureLoader &imageLoader,
                            TouchButtons &screenButtons, const Settings &userSettings,
                            api::DetailLoader &pokemonDetailLoader,
+                           api::EvolutionLoader &evolutionFamilyLoader,
                            PokemonSelection &pokemonSelection)
    : textureLoader(imageLoader),
      detailLoader(pokemonDetailLoader),
+     evolutionLoader(evolutionFamilyLoader),
      selection(pokemonSelection),
-     view(targetRenderer, imageLoader, screenButtons, userSettings, pokemonDetailLoader)
+     view(targetRenderer, imageLoader, screenButtons, userSettings, pokemonDetailLoader),
+     evolutionPanel(targetRenderer, imageLoader, screenButtons, userSettings,
+                    evolutionFamilyLoader, pokemonSelection)
 {
 }
 
 void DetailScreen::open()
 {
+   isEvolutionPanelOpen = false;
+   showSelected();
+}
+
+void DetailScreen::showSelected()
+{
    hasShinyModel = false;
    requestDetails();
+   if (isEvolutionPanelOpen) evolutionPanel.open();
 }
 
 void DetailScreen::update(input::Gamepad &gamepad)
@@ -48,11 +66,31 @@ void DetailScreen::update(input::Gamepad &gamepad)
    if (gamepad.isPressedOrRepeated(Action::PreviousPokemon)) --distance;
    if (gamepad.isPressedOrRepeated(Action::NextPokemon)) ++distance;
    selection.select(selection.index() + distance);
-   if (selection.selected().pokeApiName != requestedName) open();
+   updateEvolutions(gamepad);
+   if (selection.selected().pokeApiName != requestedName) showSelected();
 
    if (gamepad.isPressed(Action::ToggleShiny)) hasShinyModel = !hasShinyModel;
    const bool canRetry = detailLoader.failure(requestedName).has_value();
    if (canRetry && gamepad.isPressed(Action::Retry)) detailLoader.retry();
+}
+
+void DetailScreen::updateEvolutions(input::Gamepad &gamepad)
+{
+   using input::Action;
+   if (!isEvolutionPanelOpen) {
+      if (!gamepad.isPressed(Action::Open)) return;
+      isEvolutionPanelOpen = true;
+      evolutionPanel.open();
+      return;
+   }
+   if (gamepad.isPressed(Action::Back)) {
+      isEvolutionPanelOpen = false;
+      return;
+   }
+   evolutionPanel.update(gamepad);
+   if (gamepad.isPressed(Action::Open)) selection.selectSpecies(evolutionPanel.focusedNumber());
+   const bool canRetry = evolutionLoader.failure(selection.selected().number).has_value();
+   if (canRetry && gamepad.isPressed(Action::Retry)) evolutionLoader.retry();
 }
 
 void DetailScreen::handleTouch(input::Gamepad &gamepad)
@@ -88,8 +126,19 @@ void DetailScreen::preloadNeighborModels()
 
 void DetailScreen::draw()
 {
-   view.draw(selection.selected(), positionOf(selection), hasShinyModel, kControls);
+   const std::vector<Control> controls = availableControls(isEvolutionPanelOpen);
+   if (isEvolutionPanelOpen) {
+      view.drawWithoutPanels(selection.selected(), positionOf(selection), hasShinyModel, controls);
+      evolutionPanel.draw();
+   } else {
+      view.draw(selection.selected(), positionOf(selection), hasShinyModel, controls);
+   }
    preloadNeighborModels();
+}
+
+bool DetailScreen::hasOpenEvolutions() const
+{
+   return isEvolutionPanelOpen;
 }
 
 bool DetailScreen::isShiny() const

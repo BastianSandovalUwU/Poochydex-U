@@ -20,7 +20,7 @@ std::string absolutePath(const std::string &relativePath)
 void initialize()
 {
    mkdir(kRootFolder, kFolderPermissions);
-   for (const char *folder : {kImageFolder, kPokemonFolder, kAbilityFolder}) {
+   for (const char *folder : {kImageFolder, kPokemonFolder, kAbilityFolder, kEvolutionFolder}) {
       mkdir(absolutePath(folder).c_str(), kFolderPermissions);
    }
 }

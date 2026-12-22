@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "api/fetch.h"
 #include "api/pokeapi.h"
 #include "cache/sd_cache.h"
 #include "net/http.h"
@@ -26,18 +27,6 @@ std::string detailCachePath(const std::string &pokeApiName)
 std::string abilityCachePath(const std::string &identifier)
 {
    return std::string(cache::kAbilityFolder) + "/" + identifier + ".json";
-}
-
-bool fetch(http::Client &client, const std::string &url, std::string &responseBody,
-           std::optional<LoadFailure> &failure)
-{
-   http::Response response = client.get(url);
-   if (!response.isSuccessful()) {
-      failure = LoadFailure{FailureReason::RequestFailed, response.errorMessage};
-      return false;
-   }
-   responseBody = std::move(response.body);
-   return true;
 }
 
 // Many Pokemon share the same abilities, so their names are saved on their own.

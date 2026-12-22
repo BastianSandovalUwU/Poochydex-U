@@ -20,6 +20,12 @@ public:
    // Beyond the ends of the list it selects the first or the last one.
    void select(int pokemonIndex);
 
+   // Selects the common form of the species. When the filter hides it, the filter is removed.
+   void selectSpecies(int number);
+
+   // Returns nullptr when it is not in the list. Does not depend on the filter.
+   const api::PokemonSummary *species(int number) const;
+
    // False until the list arrives.
    bool isLoaded() const;
 

@@ -12,8 +12,8 @@ namespace {
 constexpr float kGap = DetailView::kGap;
 constexpr float kContentTop = DetailView::kCardArea.y;
 
-constexpr int kPanelLeft = (int)kContentLeft + DetailCard::kWidth + DetailView::kGap;
-constexpr int kPanelWidth = (int)(kContentLeft + kContentWidth) - kPanelLeft;
+constexpr float kPanelLeft = DetailView::kPanelsArea.x;
+constexpr int kPanelWidth = DetailView::kPanelWidth;
 constexpr float kPanelRadius = 10;
 constexpr int kStatsHeight = 290;
 constexpr int kAbilitiesHeight = 92;
@@ -38,8 +38,6 @@ constexpr float kEntryTextHeight = kEntryHeight - kEntryTextTop - kPanelLabelTop
 constexpr float kGenusGap = 20;
 // Puts the genus on the same baseline as the name, which has a bigger font.
 constexpr float kGenusDrop = 4;
-// Saved details take a few milliseconds: the spinner would only be a flash.
-constexpr uint64_t kSpinnerDelayMilliseconds = 200;
 
 std::string abilityLabel(const api::PokemonAbility &ability, localization::Language language)
 {
@@ -69,26 +67,34 @@ DetailView::DetailView(gfx::Renderer &targetRenderer, gfx::TextureLoader &imageL
 void DetailView::draw(const api::PokemonSummary &pokemon, const std::string &position,
                       bool isShiny, const std::vector<Control> &controls)
 {
+   drawWithoutPanels(pokemon, position, isShiny, controls);
+   drawPanels();
+   const localization::Language language = settings.language();
+   const api::PokemonDetail *detail = detailLoader.find(pokemon.pokeApiName);
+   const std::optional<api::LoadFailure> failure = detailLoader.failure(pokemon.pokeApiName);
+   if (!detail && !failure) {
+      loadingSpinner.drawWaiting(kStatsArea);
+      return;
+   }
+   loadingSpinner.finishWaiting();
+   if (detail) {
+      statsTable.draw(detail->stats, language, kStatsArea);
+      drawAbilities(detail->abilities);
+      drawEntry(*detail);
+   } else {
+      drawFailureMessage(renderer, touchButtons, *failure, language, kStatsArea);
+   }
+}
+
+void DetailView::drawWithoutPanels(const api::PokemonSummary &pokemon,
+                                   const std::string &position, bool isShiny,
+                                   const std::vector<Control> &controls)
+{
    const localization::Language language = settings.language();
    const api::PokemonDetail *detail = detailLoader.find(pokemon.pokeApiName);
    drawHeader(pokemon, detail, position);
    drawFooterBar(renderer, touchButtons, controls, language);
    detailCard.draw(pokemon, detail, language, isShiny, kCardArea.x, kCardArea.y);
-   drawPanels();
-   if (detail) {
-      statsTable.draw(detail->stats, language, kStatsArea);
-      drawAbilities(detail->abilities);
-      drawEntry(*detail);
-      isWaiting = false;
-      return;
-   }
-   const std::optional<api::LoadFailure> failure = detailLoader.failure(pokemon.pokeApiName);
-   if (failure) {
-      drawFailureMessage(renderer, touchButtons, *failure, language, kStatsArea);
-      isWaiting = false;
-      return;
-   }
-   drawSpinner();
 }
 
 void DetailView::drawHeader(const api::PokemonSummary &pokemon, const api::PokemonDetail *detail,
@@ -116,16 +122,6 @@ void DetailView::drawPanels()
    renderer.drawTexture(statsBackground.get(), kStatsArea, kPanelColor);
    renderer.drawTexture(abilitiesBackground.get(), kAbilitiesArea, kPanelColor);
    renderer.drawTexture(entryBackground.get(), kEntryArea, kPanelColor);
-}
-
-void DetailView::drawSpinner()
-{
-   const uint64_t currentMilliseconds = SDL_GetTicks64();
-   if (!isWaiting) waitStartMilliseconds = currentMilliseconds;
-   isWaiting = true;
-   if (currentMilliseconds - waitStartMilliseconds < kSpinnerDelayMilliseconds) return;
-   loadingSpinner.draw(kStatsArea.x + (kStatsArea.w - LoadingSpinner::kSize) / 2,
-                       kStatsArea.y + (kStatsArea.h - LoadingSpinner::kSize) / 2);
 }
 
 void DetailView::drawAbilities(const std::vector<api::PokemonAbility> &abilities)

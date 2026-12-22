@@ -1,6 +1,5 @@
 #pragma once
 
-#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -22,6 +21,9 @@ public:
    static constexpr int kGap = 16;
    static constexpr SDL_FRect kCardArea = {kContentLeft, kHeaderHeight + kGap, DetailCard::kWidth,
                                            DetailCard::kHeight};
+   static constexpr int kPanelWidth = (int)kContentWidth - DetailCard::kWidth - kGap;
+   static constexpr SDL_FRect kPanelsArea = {kCardArea.x + DetailCard::kWidth + kGap, kCardArea.y,
+                                             kPanelWidth, DetailCard::kHeight};
 
    DetailView(gfx::Renderer &targetRenderer, gfx::TextureLoader &imageLoader,
               TouchButtons &screenButtons, const Settings &userSettings,
@@ -31,11 +33,14 @@ public:
    void draw(const api::PokemonSummary &pokemon, const std::string &position, bool isShiny,
              const std::vector<Control> &controls);
 
+   // Everything except the panels, whose area is left empty.
+   void drawWithoutPanels(const api::PokemonSummary &pokemon, const std::string &position,
+                          bool isShiny, const std::vector<Control> &controls);
+
 private:
    void drawHeader(const api::PokemonSummary &pokemon, const api::PokemonDetail *detail,
                    const std::string &position);
    void drawPanels();
-   void drawSpinner();
    void drawAbilities(const std::vector<api::PokemonAbility> &abilities);
    void drawEntry(const api::PokemonDetail &detail);
 
@@ -49,9 +54,6 @@ private:
    gfx::TexturePointer statsBackground;
    gfx::TexturePointer abilitiesBackground;
    gfx::TexturePointer entryBackground;
-
-   bool isWaiting = false;
-   uint64_t waitStartMilliseconds = 0;
 };
 
 } // namespace ui

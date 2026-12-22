@@ -130,13 +130,13 @@ constexpr SpecialFormName kSpecialFormNames[] = {
     {"Gigantamax Rapid Strike Urshifu", "Urshifu Estilo Fluido Gigamax"}},
 };
 
-struct GameName {
+struct IdentifiedName {
    const char *identifier;
    Text name;
 };
 
 // The games that have the most recent Pokedex entry of some Pokemon.
-constexpr GameName kGameNames[] = {
+constexpr IdentifiedName kGameNames[] = {
    {"ultra-moon", {"Ultra Moon", "Ultraluna"}},
    {"alpha-sapphire", {"Alpha Sapphire", "Zafiro Alfa"}},
    {"shield", {"Shield", "Escudo"}},
@@ -144,6 +144,75 @@ constexpr GameName kGameNames[] = {
    {"legends-arceus", {"Legends: Arceus", "Leyendas: Arceus"}},
    {"violet", {"Violet", "Púrpura"}},
    {"legends-za", {"Legends: Z-A", "Leyendas: Z-A"}},
+};
+
+constexpr IdentifiedName kItemNames[] = {
+   {"auspicious-armor", {"Auspicious Armor", "Armadura Auspiciosa"}},
+   {"berry-sweet", {"Berry Sweet", "Confite Fruto"}},
+   {"black-augurite", {"Black Augurite", "Mineral Negro"}},
+   {"chipped-pot", {"Chipped Pot", "Tetera Rota"}},
+   {"clover-sweet", {"Clover Sweet", "Confite Trébol"}},
+   {"cracked-pot", {"Cracked Pot", "Tetera Agrietada"}},
+   {"dawn-stone", {"Dawn Stone", "Piedra Alba"}},
+   {"deep-sea-scale", {"Deep Sea Scale", "Escama Marina"}},
+   {"deep-sea-tooth", {"Deep Sea Tooth", "Diente Marino"}},
+   {"dragon-scale", {"Dragon Scale", "Escama Dragón"}},
+   {"dubious-disc", {"Dubious Disc", "Disco Extraño"}},
+   {"dusk-stone", {"Dusk Stone", "Piedra Noche"}},
+   {"electirizer", {"Electirizer", "Electrizador"}},
+   {"fire-stone", {"Fire Stone", "Piedra Fuego"}},
+   {"flower-sweet", {"Flower Sweet", "Confite Flor"}},
+   {"galarica-cuff", {"Galarica Cuff", "Brazal Galanuez"}},
+   {"galarica-wreath", {"Galarica Wreath", "Corona Galanuez"}},
+   {"ice-stone", {"Ice Stone", "Piedra Hielo"}},
+   {"kings-rock", {"King’s Rock", "Roca del Rey"}},
+   {"leaf-stone", {"Leaf Stone", "Piedra Hoja"}},
+   {"love-sweet", {"Love Sweet", "Confite Corazón"}},
+   {"magmarizer", {"Magmarizer", "Magmatizador"}},
+   {"malicious-armor", {"Malicious Armor", "Armadura Maldita"}},
+   {"masterpiece-teacup", {"Masterpiece Teacup", "Cuenco Exquisito"}},
+   {"metal-alloy", {"Metal Alloy", "Metal Compuesto"}},
+   {"metal-coat", {"Metal Coat", "Revest. Metálico"}},
+   {"moon-stone", {"Moon Stone", "Piedra Lunar"}},
+   {"oval-stone", {"Oval Stone", "Piedra Oval"}},
+   {"peat-block", {"Peat Block", "Bloque de Turba"}},
+   {"prism-scale", {"Prism Scale", "Escama Bella"}},
+   {"protector", {"Protector", "Protector"}},
+   {"razor-claw", {"Razor Claw", "Garra Afilada"}},
+   {"razor-fang", {"Razor Fang", "Colmillo Agudo"}},
+   {"reaper-cloth", {"Reaper Cloth", "Tela Terrible"}},
+   {"ribbon-sweet", {"Ribbon Sweet", "Confite Lazo"}},
+   {"sachet", {"Sachet", "Saquito Fragante"}},
+   {"scroll-of-darkness", {"Scroll of Darkness", "Manuscrito Sombras"}},
+   {"scroll-of-waters", {"Scroll of Waters", "Manuscrito Aguas"}},
+   {"shiny-stone", {"Shiny Stone", "Piedra Día"}},
+   {"star-sweet", {"Star Sweet", "Confite Estrella"}},
+   {"strawberry-sweet", {"Strawberry Sweet", "Confite Fresa"}},
+   {"sun-stone", {"Sun Stone", "Piedra Solar"}},
+   {"sweet-apple", {"Sweet Apple", "Manzana Dulce"}},
+   {"syrupy-apple", {"Syrupy Apple", "Manzana Melosa"}},
+   {"tart-apple", {"Tart Apple", "Manzana Ácida"}},
+   {"thunder-stone", {"Thunder Stone", "Piedra Trueno"}},
+   {"unremarkable-teacup", {"Unremarkable Teacup", "Cuenco Mediocre"}},
+   {"up-grade", {"Upgrade", "Mejora"}},
+   {"water-stone", {"Water Stone", "Piedra Agua"}},
+   {"whipped-dream", {"Whipped Dream", "Dulce de Nata"}},
+};
+
+constexpr IdentifiedName kMoveNames[] = {
+   {"ancient-power", {"Ancient Power", "Poder Pasado"}},
+   {"barb-barrage", {"Barb Barrage", "Mil Púas Tóxicas"}},
+   {"double-hit", {"Double Hit", "Doble Golpe"}},
+   {"dragon-cheer", {"Dragon Cheer", "Bramido Dragón"}},
+   {"dragon-pulse", {"Dragon Pulse", "Pulso Dragón"}},
+   {"hyper-drill", {"Hyper Drill", "Hipertaladro"}},
+   {"mimic", {"Mimic", "Mimético"}},
+   {"psyshield-bash", {"Psyshield Bash", "Asalto Barrera"}},
+   {"rage-fist", {"Rage Fist", "Puño Furia"}},
+   {"rollout", {"Rollout", "Rodar"}},
+   {"stomp", {"Stomp", "Pisotón"}},
+   {"taunt", {"Taunt", "Mofa"}},
+   {"twin-beam", {"Twin Beam", "Láser Doble"}},
 };
 
 constexpr Text kTypeNames[] = {
@@ -178,6 +247,17 @@ std::string capitalizeWords(std::string identifier)
       startsWord = character == ' ';
    }
    return identifier;
+}
+
+// The ones that are not in the table are shown in English.
+template <size_t kNameCount>
+std::string findName(const IdentifiedName (&names)[kNameCount], const std::string &identifier,
+                     Language language)
+{
+   for (const IdentifiedName &entry : names) {
+      if (identifier == entry.identifier) return entry.name.in(language);
+   }
+   return capitalizeWords(identifier);
 }
 
 // "charizard-mega-x" -> " X", for the species with several Mega Evolutions.
@@ -218,10 +298,17 @@ FormName formName(const std::string &identifier, const LocalizedText &speciesNam
 
 std::string gameName(const std::string &identifier, Language language)
 {
-   for (const GameName &entry : kGameNames) {
-      if (identifier == entry.identifier) return entry.name.in(language);
-   }
-   return capitalizeWords(identifier);
+   return findName(kGameNames, identifier, language);
+}
+
+std::string itemName(const std::string &identifier, Language language)
+{
+   return findName(kItemNames, identifier, language);
+}
+
+std::string moveName(const std::string &identifier, Language language)
+{
+   return findName(kMoveNames, identifier, language);
 }
 
 std::string typeName(const std::string &type, Language language)

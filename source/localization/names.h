@@ -23,6 +23,10 @@ FormName formName(const std::string &identifier, const LocalizedText &speciesNam
 // "legends-za" -> "Legends: Z-A" or "Leyendas: Z-A"
 std::string gameName(const std::string &identifier, Language language);
 
+// The ones that make a Pokemon evolve. "water-stone" -> "Water Stone" and "Piedra Agua"
+std::string itemName(const std::string &identifier, Language language);
+std::string moveName(const std::string &identifier, Language language);
+
 // The PoochyDex API has the types in English: "Fire" -> "Fire" or "Fuego"
 std::string typeName(const std::string &type, Language language);
 

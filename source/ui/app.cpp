@@ -8,7 +8,7 @@ App::App(gfx::Renderer &gamepadRenderer, gfx::TextureLoader &gamepadTextures,
      listScreen(gamepadRenderer, gamepadTextures, touchButtons, settings, catalog, selection),
      filterPanel(gamepadRenderer, touchButtons, settings, catalog, selection),
      detailScreen(gamepadRenderer, gamepadTextures, touchButtons, settings, detailLoader,
-                  selection),
+                  evolutionLoader, selection),
      tvScreen(tvRenderer, tvTextures, settings, detailLoader, selection)
 {
    catalog.startLoading();
@@ -59,7 +59,9 @@ void App::updateFilters(input::Gamepad &gamepad)
 void App::updateDetail(input::Gamepad &gamepad)
 {
    // A list that arrives while the detail is open can leave the filter without matches.
-   if (!selection.isEmpty() && !gamepad.isPressed(input::Action::Back)) {
+   const bool isLeaving =
+      gamepad.isPressed(input::Action::Back) && !detailScreen.hasOpenEvolutions();
+   if (!selection.isEmpty() && !isLeaving) {
       detailScreen.update(gamepad);
       return;
    }

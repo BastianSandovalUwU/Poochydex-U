@@ -64,16 +64,6 @@ PokemonSummary readPokemon(json_t *pokemonJson)
    return pokemon;
 }
 
-std::optional<FormGroup> findFormGroup(const std::string &identifier)
-{
-   for (int groupIndex = 0; groupIndex < kFormGroupCount; ++groupIndex) {
-      if (identifier.find(kFormGroupIdentifiers[groupIndex]) != std::string::npos) {
-         return static_cast<FormGroup>(groupIndex);
-      }
-   }
-   return std::nullopt;
-}
-
 // The PoochyDex API lacks the types and the pictures of many forms.
 void completeForm(PokemonSummary &pokemon, const KnownForm &knownForm)
 {
@@ -115,6 +105,16 @@ const PokemonSummary *findSpecies(const std::vector<PokemonSummary> &speciesList
 }
 
 } // namespace
+
+std::optional<FormGroup> findFormGroup(const std::string &identifier)
+{
+   for (int groupIndex = 0; groupIndex < kFormGroupCount; ++groupIndex) {
+      if (identifier.find(kFormGroupIdentifiers[groupIndex]) != std::string::npos) {
+         return static_cast<FormGroup>(groupIndex);
+      }
+   }
+   return std::nullopt;
+}
 
 std::vector<PokemonSummary> parsePokemonList(const std::string &responseBody)
 {

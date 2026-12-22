@@ -54,6 +54,8 @@ target_include_directories(${PROJECT_NAME} PRIVATE source)
 target_sources(${PROJECT_NAME} PRIVATE
 	source/main.cpp
 	source/api/detail_loader.cpp
+	source/api/evolution_loader.cpp
+	source/api/fetch.cpp
 	source/api/json.cpp
 	source/api/known_forms.cpp
 	source/api/pokeapi.cpp
@@ -74,6 +76,8 @@ target_sources(${PROJECT_NAME} PRIVATE
 	source/ui/detail_card.cpp
 	source/ui/detail_screen.cpp
 	source/ui/detail_view.cpp
+	source/ui/evolution_label.cpp
+	source/ui/evolution_panel.cpp
 	source/ui/failure_message.cpp
 	source/ui/filter_panel.cpp
 	source/ui/list_screen.cpp

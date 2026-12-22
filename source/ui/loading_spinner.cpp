@@ -9,6 +9,7 @@ namespace {
 
 constexpr float kDegreesPerMillisecond = 0.36f;
 constexpr uint64_t kMillisecondsPerTurn = 1000;
+constexpr uint64_t kSpinnerDelayMilliseconds = 200;
 
 constexpr float kCenter = LoadingSpinner::kSize / 2;
 constexpr float kBorderWidth = 5;
@@ -47,6 +48,20 @@ void LoadingSpinner::draw(float left, float top)
 {
    const float degrees = (SDL_GetTicks64() % kMillisecondsPerTurn) * kDegreesPerMillisecond;
    renderer.drawRotatedTexture(pokeball.get(), {left, top, kSize, kSize}, degrees);
+}
+
+void LoadingSpinner::drawWaiting(const SDL_FRect &area)
+{
+   const uint64_t currentMilliseconds = SDL_GetTicks64();
+   if (!isWaiting) waitStartMilliseconds = currentMilliseconds;
+   isWaiting = true;
+   if (currentMilliseconds - waitStartMilliseconds < kSpinnerDelayMilliseconds) return;
+   draw(area.x + (area.w - kSize) / 2, area.y + (area.h - kSize) / 2);
+}
+
+void LoadingSpinner::finishWaiting()
+{
+   isWaiting = false;
 }
 
 } // namespace ui
