@@ -4,6 +4,20 @@
 
 > Homebrew project in development. Requires a Wii U running [Aroma](https://aroma.foryour.cafe/) or the [Cemu](https://cemu.info/) emulator.
 
+## Download
+
+You need a Wii U with [Aroma](https://aroma.foryour.cafe/), an internet connection, and the **correct date and time** on the console. With a wrong date, the app cannot connect.
+
+1. Download `poochydex_u.wuhb` from the [releases page](https://github.com/BastianSandovalUwU/Poochydex-U/releases).
+2. Copy it to the `wiiu/apps/` folder of your SD card.
+3. Open **Poochydex U** from the Wii U Menu.
+
+**To update**, replace the file with the new one. What the app has saved is kept.
+
+**To uninstall**, delete the file, and also the `poochydex` folder of the SD card.
+
+It also works in the [Cemu](https://cemu.info/) emulator: see [Running](#running).
+
 ## Status
 
 | Phase | Description | Status |
@@ -82,13 +96,13 @@ This produces `build/poochydex_u.wuhb`.
 
 ## Running
 
-**On Wii U (Aroma):** copy `build/poochydex_u.wuhb` to `SD:/wiiu/apps/` and launch it from the menu. With the Wiiload plugin you can also send it over the network:
+**On Wii U (Aroma):** copy `build/poochydex_u.wuhb` to `SD:/wiiu/apps/`, as in [Download](#download). With the Wiiload plugin you can also send it over the network:
 
 ```bash
 WIILOAD=tcp:<Wii U IP address> wiiload build/poochydex_u.wuhb
 ```
 
-**On Cemu:** use *File → Load* and select `build/poochydex_u.wuhb`. Networking must be enabled in the emulator, and a *Wii U GamePad* must be set up in *Options → Input settings*. The main window shows the TV: turn on *Options → Separate GamePad view* to have the GamePad in another one, where the left mouse button works as a finger on the touchscreen. The other controllers are added in the same *Input settings*, as controller 2 and the following ones.
+**On Cemu:** use *File → Load* and select `poochydex_u.wuhb`: the downloaded one, or the one in `build/`. Networking must be enabled in the emulator, and a *Wii U GamePad* must be set up in *Options → Input settings*. The main window shows the TV: turn on *Options → Separate GamePad view* to have the GamePad in another one, where the left mouse button works as a finger on the touchscreen. The other controllers are added in the same *Input settings*, as controller 2 and the following ones.
 
 The console or emulator needs internet access and the **correct date and time**; otherwise HTTPS certificate validation fails.
 
@@ -110,6 +124,7 @@ assets/
 data/
   cacert.pem          Mozilla root certificates, embedded in the executable
 CMakeLists.txt
+THIRD_PARTY_LICENSES.txt  licenses of the libraries inside the app
 ```
 
 ## Data sources
@@ -117,6 +132,10 @@ CMakeLists.txt
 - [Poochydex API](https://poochy-dex-api-node-js.vercel.app/api/pokemon): list of Pokémon and of their alternate forms, and their sprites.
 - [PokéAPI](https://pokeapi.co/): details for each Pokémon and species, the evolution families, the shiny models from #494 on, and the types and sprites that the Poochydex API lacks for the alternate forms.
 - Root certificates: [Mozilla bundle published by curl](https://curl.se/docs/caextract.html).
+
+## Licenses of the libraries
+
+The app includes other people's software, like curl, SDL, and FreeType. Their licenses are in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt), which is also published with each release.
 
 ## Disclaimer
 

@@ -447,6 +447,16 @@ Each phase has its own list under "Still to check on real hardware". The most im
 The icon of the Wii U Menu was added on 2026-12-22 (`assets/icon.png`): the one of the web app, over the color of the panels.
 - [ ] Splash screens: `TVSPLASH` (1280x720) and `DRCSPLASH` (854x480) in `wut_create_wuhb`.
 
+### Releases
+
+Prepared on 2026-12-22, not published yet: version 0.1.0, as a pre-release until it is tested on a console.
+
+- Each GitHub release has two files: `poochydex_u.wuhb` and `THIRD_PARTY_LICENSES.txt`. There is no zip with a `wiiu` folder: copying it with Finder can replace the one of the SD card, with Aroma inside.
+- The name of the `.wuhb` never changes. With another one, an update would appear twice in the Wii U Menu.
+- The `.elf` of each release is kept apart, because it is needed to read the addresses of a crash.
+- The published versions keep using the Poochydex API: its current fields cannot be removed or renamed.
+- The license file was made from the texts that devkitPro installs with each library, plus the ones of the code inside SDL and SDL_image, wut, and Newlib. libjpeg-turbo is not in it because the app does not link it.
+
 ### Later: what the web app has and this one does not
 
 Easier, because almost everything comes in responses that the app already downloads. The details saved on the SD card do not have it, so they would have to be downloaded again:
@@ -471,5 +481,5 @@ Still out of scope: camera scan, login, hunts, music, profile, and CRUD screens.
 
 ## 10. Open questions
 
-- License for the repository (not chosen yet).
+- License for the repository's own code (not chosen yet). The ones of the libraries are in `THIRD_PARTY_LICENSES.txt`.
 - Whether to move the heavy PokéAPI aggregation (moves, abilities) into the Poochydex API to reduce requests from the console.

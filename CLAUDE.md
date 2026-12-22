@@ -104,6 +104,7 @@ source/
                               failure message, colors of the forms, theme
 assets/icon.png       icon of the Wii U Menu (128x128, without transparency)
 data/cacert.pem       embedded root certificates (refresh from https://curl.se/ca/cacert.pem)
+THIRD_PARTY_LICENSES.txt licenses of the libraries inside the app: update it when one changes
 ```
 
 ## Data sources
