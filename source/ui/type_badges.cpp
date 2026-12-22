@@ -1,12 +1,8 @@
-#include "type_badge.h"
-
-#include "gfx/shapes.h"
+#include "type_badges.h"
 
 namespace ui {
 
 namespace {
-
-constexpr float kCornerRadius = 6;
 
 struct TypeColor {
    const char *type;
@@ -37,19 +33,28 @@ SDL_Color colorOf(const std::string &type)
 
 } // namespace
 
-TypeBadge::TypeBadge(gfx::Renderer &targetRenderer)
-   : renderer(targetRenderer)
+TypeBadges::TypeBadges(gfx::Renderer &targetRenderer, const TypeBadgeStyle &badgeStyle)
+   : renderer(targetRenderer),
+     style(badgeStyle),
+     background(targetRenderer.createRoundedRect(style.width, style.height, style.cornerRadius))
 {
-   const gfx::SurfacePointer canvas = gfx::createCanvas(kWidth, kHeight);
-   gfx::paintRoundedRect(canvas.get(), {{0, 0, kWidth, kHeight}, kCornerRadius, gfx::kWhite});
-   background = renderer.createTexture(canvas.get());
 }
 
-void TypeBadge::draw(const std::string &type, float left, float top)
+void TypeBadges::draw(const api::PokemonSummary &pokemon, float centerLeft, float top)
 {
-   const SDL_FRect area = {left, top, kWidth, kHeight};
+   if (pokemon.type2.empty()) {
+      drawBadge(pokemon.type, centerLeft - style.width / 2.0f, top);
+      return;
+   }
+   drawBadge(pokemon.type, centerLeft - style.gap / 2 - style.width, top);
+   drawBadge(pokemon.type2, centerLeft + style.gap / 2, top);
+}
+
+void TypeBadges::drawBadge(const std::string &type, float left, float top)
+{
+   const SDL_FRect area = {left, top, (float)style.width, (float)style.height};
    renderer.drawTexture(background.get(), area, colorOf(type));
-   renderer.drawText(type, area, gfx::FontSize::Tiny, gfx::kWhite, gfx::TextAlignment::Center);
+   renderer.drawText(type, area, style.fontSize, gfx::kWhite, gfx::TextAlignment::Center);
 }
 
 } // namespace ui

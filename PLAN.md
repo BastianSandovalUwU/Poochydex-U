@@ -93,11 +93,11 @@ Goal: browse all 1025 Pokémon in a grid with icons, using the GamePad.
 What it does:
 - Grid of 7 × 3 cards (number, icon, name, type badges) based on the web design: Poké Ball card, dark theme, and type colors taken from the web icons. No image assets are bundled.
 - D-pad / left stick move the selection and L / R jump one page; both repeat while held. The header shows the position and the loading state, and the footer the full name of the selected Pokémon.
-- The list is read from the SD card first and refreshed from the API in the background. If the refresh fails, the saved list stays on screen and X tries again.
+- The list is read from the SD card first and refreshed from the API in the background. If the refresh fails, the saved list stays on screen and Y tries again (it was X until Phase 2).
 - Four worker threads load the icons on screen plus one row above and below. Icons that scroll away leave the queue, and failed downloads are retried after 1 s, 2 s, 4 s... up to 64 s.
 
 Changes from the original plan:
-- **Images are decoded on the worker threads**, not on the main thread, which only uploads the pixels (up to 4 images per frame).
+- **Images are decoded on the worker threads**, not on the main thread, which only uploads the pixels (up to 4 icons per frame).
 - **`http::Client` replaces `http::get`.** It keeps the connection open between requests: measured from a Mac, the first icon takes about 710 ms and the next ones 270 ms. Each worker thread has its own.
 - Icons are saved in `images/` under their imgur file name, so a sprite with a new URL is downloaded again.
 
@@ -128,17 +128,59 @@ Still to check on real hardware:
 - Type names inside their badges: the console font may be wider than the one in Cemu.
 - HOME menu: opening it, returning, and exiting. Exiting while the console is still connecting to the network may take a few seconds, because `ACConnect()` cannot be cancelled.
 
-## 7. Phase 2: detail screen (next)
+## 7. Phase 2: detail screen (done in Cemu, pending real hardware)
 
-- A opens the selected Pokémon, B goes back.
-- Requests: `/pokemon/{name}` (skip `moves` while parsing), `/pokemon-species/{name}`, and `/ability/{name}` per ability. Cache only the fields used.
-- Show: Home sprite (512×512, scaled), types, abilities (localized, hidden ability marked), height (m) and weight (kg), six stats as bars + total, genus and one Pokédex entry in the current language.
-- X toggles normal / shiny (when `homeShinyUrl` exists). ZL / ZR go to the previous / next Pokémon by number.
+Goal: see everything about one Pokémon, one button away from the list.
+
+What it does:
+- A opens the selected Pokémon and B goes back to the list, with the last viewed one selected. ZL / ZR go to the previous / next one and repeat while held. X toggles normal / shiny, and changing the Pokémon returns to normal. Y tries again after an error, also in the list.
+- Left: a big version of the Poké Ball card with the Home model, types, height, and weight. Right: the six stats with the colors and bar widths of the web app, their total, the abilities (hidden one marked), and the most recent Pokédex entry with its game.
+- Name and types appear at once, because the list already has them. The first time, the rest takes 3 to 5 requests: `/pokemon/{number}/`, `/pokemon-species/{number}/`, and `/ability/{name}/` for each ability not saved yet. The next and previous Pokémon are loaded in advance, with their models.
+- Only the fields used are saved, in English and Spanish: `pokemon/0006.json` (about 800 bytes) and `abilities/blaze.json`. Saved Pokémon open without internet.
+- The list icon takes the place of the model while it loads, or when it is not available offline.
+- On-screen text stays in English until the language toggle of Phase 3. Egg groups, gender, generation, and regional numbers were left out.
+
+Changes from the original plan:
+- **Pokémon are requested by number, not by name.** `frillish`, `jellicent`, and `pyroar` do not exist in PokéAPI (they are `frillish-male` and so on) and return 404. The web app requests them by name, so they probably fail there too (seen in its code, not tested).
+- **Shiny models from PokéAPI.** The Poochydex API only has `homeShinyUrl` for #1 to #493. The other 532 come from the PokéAPI sprites repository, in the same style; all of them were found in its file index.
+- **Two threads load the details:** one reads the SD card and the other downloads, so a slow connection never delays what is already saved.
+- **Connecting is only tried at startup and when pressing Y**, because `ACConnect()` can block for several seconds. Everything else uses `network::waitForConnection()`, which only waits for the attempt in progress.
+- **A download stops between requests when another Pokémon becomes more urgent.** After holding ZR for 20 steps, the last Pokémon is ready in 0.6 to 0.9 s; before, it took more than 1.8 s.
+- **Textures are uploaded by size:** up to 256 KB per frame, which is four icons or one model (1 MB each).
+
+Results in Cemu 2.6 on macOS (2026-12-21), using a test build with scripted GamePad input:
+
+| Check | Result |
+|-------|--------|
+| Opening, changing Pokémon, and holding ZR | 60 fps, slowest frame 19 ms |
+| List visible, from the SD card | 0.37 s after SDL starts (0.35 s before this phase) |
+| Exit while downloading details | 0.2 s, no partial files |
+
+Results on a desktop build of the same sources:
+
+| Check | Result |
+|-------|--------|
+| Details from PokéAPI | 0.3 to 1.3 s for most Pokémon |
+| Details from the disk | 3 ms |
+| 46 Pokémon compared with the PokéAPI tables | No differences |
+
+Also checked on the desktop build: no internet with and without saved data, a connection attempt that takes 5 s, damaged files, no SD card, a Pokémon that does not exist, a text twice as long as the longest one, a wider font, going through the HOME menu, and tools that detect undefined behavior and invalid memory accesses.
+
+Problems found and solved:
+- **Painting the big card and the panels delayed the list by 0.4 s.** Shapes now only visit the pixels they cover and skip the square root outside the corners. The result is identical pixel by pixel.
+- **Stretching a bar deforms its round ends:** each bar is drawn in two clipped halves of a full one.
+- **Some Pokédex entries have line breaks** meant for the screen of their game. They are replaced with spaces.
+- **Images could take up to 64 s to come back** after recovering the connection, because the wait between attempts also grew while offline. Now it only grows when there is a connection.
+
+Still to check on real hardware:
+- How long the first opening takes, and whether uploading a model costs a frame.
+- How long `ACConnect()` blocks without a network.
+- The layout with the console font. A paragraph that does not fit uses a smaller size.
 
 ## 8. Phase 3: extras
 
 - Generation and form filters (same rules as the Angular filter, section 2).
-- es / en language toggle (stat labels, type names, flavor text, ability names).
+- es / en language toggle (stat labels, type names, flavor text, ability names). Details are already saved in both languages.
 - Touchscreen on the GamePad.
 - Dual screen: list on the GamePad, detail on the TV.
 - Evolution chain (`evolution_chain.url` from the species).

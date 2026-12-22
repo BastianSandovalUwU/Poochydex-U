@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 
 namespace gfx {
 
@@ -23,22 +24,27 @@ float distanceToBorder(const RoundedRect &shape, float pointLeft, float pointTop
    const float verticalDistance =
       std::fabs(pointTop - shape.area.y - halfHeight) - halfHeight + shape.radius;
 
-   const float horizontalOutside = std::max(horizontalDistance, 0.0f);
-   const float verticalOutside = std::max(verticalDistance, 0.0f);
-   const float outsideDistance = std::sqrt(horizontalOutside * horizontalOutside +
-                                           verticalOutside * verticalOutside);
-   const float insideDistance = std::min(std::max(horizontalDistance, verticalDistance), 0.0f);
-   return outsideDistance + insideDistance - shape.radius;
+   const bool isInCorner = horizontalDistance > 0 && verticalDistance > 0;
+   const float distanceToCenters =
+      isInCorner ? std::sqrt(horizontalDistance * horizontalDistance +
+                             verticalDistance * verticalDistance)
+                 : std::max(horizontalDistance, verticalDistance);
+   return distanceToCenters - shape.radius;
 }
 
 void blendPixel(Uint8 *pixel, SDL_Color color, float coverage)
 {
+   const Uint8 sourceChannels[] = {color.r, color.g, color.b, color.a};
    const float sourceAlpha = coverage * color.a / kMaximumChannel;
+   if (sourceAlpha >= 1) {
+      std::copy(std::begin(sourceChannels), std::end(sourceChannels), pixel);
+      return;
+   }
+
    const float remainingAlpha = pixel[kAlphaChannel] / kMaximumChannel * (1 - sourceAlpha);
    const float resultAlpha = sourceAlpha + remainingAlpha;
    if (resultAlpha <= 0) return;
 
-   const Uint8 sourceChannels[] = {color.r, color.g, color.b};
    for (int channel = 0; channel < kAlphaChannel; ++channel) {
       const float blended =
          (sourceChannels[channel] * sourceAlpha + pixel[channel] * remainingAlpha) / resultAlpha;
@@ -47,7 +53,23 @@ void blendPixel(Uint8 *pixel, SDL_Color color, float coverage)
    pixel[kAlphaChannel] = (Uint8)std::lround(resultAlpha * kMaximumChannel);
 }
 
+// Pixels that the shape touches, with the fade of its border.
+SDL_Rect boundsOf(const RoundedRect &shape)
+{
+   const float fadeWidth = shape.softness / 2;
+   const int left = (int)std::floor(shape.area.x - fadeWidth);
+   const int top = (int)std::floor(shape.area.y - fadeWidth);
+   const int right = (int)std::ceil(shape.area.x + shape.area.w + fadeWidth);
+   const int bottom = (int)std::ceil(shape.area.y + shape.area.h + fadeWidth);
+   return {left, top, right - left, bottom - top};
+}
+
 } // namespace
+
+RoundedRect makeCircle(float centerLeft, float centerTop, float radius, SDL_Color color)
+{
+   return {{centerLeft - radius, centerTop - radius, radius * 2, radius * 2}, radius, color};
+}
 
 SurfacePointer createCanvas(int width, int height)
 {
@@ -63,9 +85,13 @@ void paintRoundedRect(SDL_Surface *canvas, const RoundedRect &shape)
 
 void paintRoundedRect(SDL_Surface *canvas, const RoundedRect &shape, const SDL_Rect &clipArea)
 {
-   for (int row = clipArea.y; row < clipArea.y + clipArea.h; ++row) {
+   const SDL_Rect bounds = boundsOf(shape);
+   SDL_Rect paintedArea;
+   SDL_IntersectRect(&bounds, &clipArea, &paintedArea);
+
+   for (int row = paintedArea.y; row < paintedArea.y + paintedArea.h; ++row) {
       Uint8 *rowPixels = static_cast<Uint8 *>(canvas->pixels) + row * canvas->pitch;
-      for (int column = clipArea.x; column < clipArea.x + clipArea.w; ++column) {
+      for (int column = paintedArea.x; column < paintedArea.x + paintedArea.w; ++column) {
          const float distance =
             distanceToBorder(shape, column + kPixelCenter, row + kPixelCenter);
          const float coverage = std::clamp(0.5f - distance / shape.softness, 0.0f, 1.0f);

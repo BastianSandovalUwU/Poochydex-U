@@ -36,6 +36,9 @@ public:
    // dropped from the queue.
    SDL_Texture *find(const std::string &url);
 
+   // True when the last attempt to load the image failed. It is tried again after a while.
+   bool hasFailed(const std::string &url) const;
+
    // Call it once per frame, after drawing.
    void update();
 

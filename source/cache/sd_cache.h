@@ -7,6 +7,8 @@
 namespace cache {
 
 constexpr const char *kImageFolder = "images";
+constexpr const char *kPokemonFolder = "pokemon";
+constexpr const char *kAbilityFolder = "abilities";
 
 void initialize();
 

@@ -19,6 +19,6 @@ struct PokemonSummary {
 };
 
 // Returns an empty list when the JSON does not have the expected shape.
-std::vector<PokemonSummary> parsePokemonList(const std::string &json);
+std::vector<PokemonSummary> parsePokemonList(const std::string &responseBody);
 
 } // namespace api

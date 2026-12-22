@@ -1,0 +1,53 @@
+#pragma once
+
+#include <cstdint>
+
+#include "api/detail_loader.h"
+#include "gfx/renderer.h"
+#include "gfx/texture_loader.h"
+#include "input/gamepad.h"
+#include "ui/detail_card.h"
+#include "ui/loading_spinner.h"
+#include "ui/pokemon_selection.h"
+#include "ui/stats_table.h"
+
+namespace ui {
+
+// Everything about the selected Pokemon.
+class DetailScreen {
+public:
+   DetailScreen(gfx::Renderer &targetRenderer, gfx::TextureLoader &imageLoader,
+                api::DetailLoader &pokemonDetailLoader, PokemonSelection &pokemonSelection);
+
+   // Shows the selected Pokemon.
+   void open();
+
+   void update(const input::Gamepad &gamepad);
+   void draw();
+
+private:
+   void requestDetails();
+   void preloadNeighborModels();
+   void drawHeader(const api::PokemonDetail *detail);
+   void drawPanels();
+   void drawPendingState();
+   void drawAbilities(const std::vector<api::PokemonAbility> &abilities);
+   void drawEntry(const api::PokemonDetail &detail);
+
+   gfx::Renderer &renderer;
+   gfx::TextureLoader &textureLoader;
+   api::DetailLoader &detailLoader;
+   PokemonSelection &selection;
+   DetailCard detailCard;
+   StatsTable statsTable;
+   LoadingSpinner loadingSpinner;
+   gfx::TexturePointer statsBackground;
+   gfx::TexturePointer abilitiesBackground;
+   gfx::TexturePointer entryBackground;
+
+   int requestedNumber = 0;
+   uint64_t requestMilliseconds = 0;
+   bool isShiny = false;
+};
+
+} // namespace ui

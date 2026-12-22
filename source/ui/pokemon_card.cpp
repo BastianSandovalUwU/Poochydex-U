@@ -1,6 +1,7 @@
 #include "pokemon_card.h"
 
 #include "gfx/shapes.h"
+#include "ui/pokeball_card.h"
 #include "ui/pokemon_labels.h"
 #include "ui/theme.h"
 
@@ -12,17 +13,22 @@ namespace {
 constexpr int kMargin = 8;
 constexpr int kTextureWidth = PokemonCard::kWidth + kMargin * 2;
 constexpr int kTextureHeight = PokemonCard::kHeight + kMargin * 2;
-constexpr SDL_FRect kCardArea = {kMargin, kMargin, PokemonCard::kWidth, PokemonCard::kHeight};
-constexpr float kCornerRadius = 10;
-
-constexpr SDL_Color kShadowColor = {0, 0, 0, 140};
-constexpr float kShadowDrop = 2;
-constexpr float kShadowSoftness = 10;
 constexpr float kHighlightWidth = 5;
 
+constexpr float kCornerRadius = 10;
 constexpr int kBandHeight = 8;
 constexpr float kButtonOuterRadius = 14;
 constexpr float kButtonInnerRadius = 10;
+constexpr PokeballCard kCard = {{kMargin, kMargin, PokemonCard::kWidth, PokemonCard::kHeight},
+                                kCornerRadius, kBandHeight, kButtonOuterRadius,
+                                kButtonInnerRadius};
+
+constexpr int kBadgeWidth = 72;
+constexpr int kBadgeHeight = 22;
+constexpr float kBadgeRadius = 6;
+constexpr float kBadgeGap = 4;
+constexpr TypeBadgeStyle kBadgeStyle = {kBadgeWidth, kBadgeHeight, kBadgeRadius, kBadgeGap,
+                                        gfx::FontSize::Tiny};
 
 constexpr float kTextPadding = 6;
 constexpr float kNumberTop = 5;
@@ -33,53 +39,23 @@ constexpr float kSelectedIconSize = 110;
 constexpr float kNameTop = 131;
 constexpr float kNameHeight = 26;
 constexpr float kTypesTop = 161;
-constexpr float kTypesGap = 4;
 
-gfx::RoundedRect cardShape(SDL_Color color)
+void paintHighlight(SDL_Surface *canvas)
 {
-   return {kCardArea, kCornerRadius, color};
+   const SDL_FRect area = {kCard.area.x - kHighlightWidth, kCard.area.y - kHighlightWidth,
+                           kCard.area.w + kHighlightWidth * 2, kCard.area.h + kHighlightWidth * 2};
+   gfx::paintRoundedRect(canvas, {area, kCornerRadius + kHighlightWidth, kHighlightColor});
 }
 
-gfx::RoundedRect centeredCircle(float radius, SDL_Color color)
-{
-   const float centerLeft = kTextureWidth / 2.0f;
-   const float centerTop = kTextureHeight / 2.0f;
-   return {{centerLeft - radius, centerTop - radius, radius * 2, radius * 2}, radius, color};
-}
-
-gfx::RoundedRect shadowShape()
-{
-   gfx::RoundedRect shadow = cardShape(kShadowColor);
-   shadow.area.y += kShadowDrop;
-   shadow.softness = kShadowSoftness;
-   return shadow;
-}
-
-gfx::RoundedRect highlightShape()
-{
-   gfx::RoundedRect highlight = cardShape(kHighlightColor);
-   highlight.area.x -= kHighlightWidth;
-   highlight.area.y -= kHighlightWidth;
-   highlight.area.w += kHighlightWidth * 2;
-   highlight.area.h += kHighlightWidth * 2;
-   highlight.radius += kHighlightWidth;
-   return highlight;
-}
-
-gfx::SurfacePointer paintBackground(const gfx::RoundedRect &surroundingShape)
+gfx::SurfacePointer paintBackground(bool isSelected)
 {
    gfx::SurfacePointer canvas = gfx::createCanvas(kTextureWidth, kTextureHeight);
-   const int middle = kTextureHeight / 2;
-   const SDL_Rect topHalf = {0, 0, kTextureWidth, middle};
-   const SDL_Rect bottomHalf = {0, middle, kTextureWidth, kTextureHeight - middle};
-   const SDL_Rect band = {0, middle - kBandHeight / 2, kTextureWidth, kBandHeight};
-
-   gfx::paintRoundedRect(canvas.get(), surroundingShape);
-   gfx::paintRoundedRect(canvas.get(), cardShape(kPokeballRedColor), topHalf);
-   gfx::paintRoundedRect(canvas.get(), cardShape(gfx::kWhite), bottomHalf);
-   gfx::paintRoundedRect(canvas.get(), cardShape(gfx::kBlack), band);
-   gfx::paintRoundedRect(canvas.get(), centeredCircle(kButtonOuterRadius, gfx::kBlack));
-   gfx::paintRoundedRect(canvas.get(), centeredCircle(kButtonInnerRadius, gfx::kWhite));
+   if (isSelected) {
+      paintHighlight(canvas.get());
+   } else {
+      paintCardShadow(canvas.get(), kCard);
+   }
+   paintPokeballCard(canvas.get(), kCard);
    return canvas;
 }
 
@@ -88,9 +64,9 @@ gfx::SurfacePointer paintBackground(const gfx::RoundedRect &surroundingShape)
 PokemonCard::PokemonCard(gfx::Renderer &targetRenderer, gfx::TextureLoader &iconLoader)
    : renderer(targetRenderer),
      textureLoader(iconLoader),
-     typeBadge(targetRenderer),
-     background(targetRenderer.createTexture(paintBackground(shadowShape()).get())),
-     selectedBackground(targetRenderer.createTexture(paintBackground(highlightShape()).get()))
+     typeBadges(targetRenderer, kBadgeStyle),
+     background(targetRenderer.createTexture(paintBackground(false).get())),
+     selectedBackground(targetRenderer.createTexture(paintBackground(true).get()))
 {
 }
 
@@ -108,7 +84,7 @@ void PokemonCard::draw(const api::PokemonSummary &pokemon, float left, float top
    renderer.drawText(formatName(pokemon.name),
                      {textLeft, top + kNameTop, textWidth, kNameHeight}, gfx::FontSize::Medium,
                      gfx::kBlack, gfx::TextAlignment::Center);
-   drawTypes(pokemon, left, top + kTypesTop);
+   typeBadges.draw(pokemon, left + kWidth / 2.0f, top + kTypesTop);
 }
 
 void PokemonCard::drawIcon(const std::string &iconUrl, float left, float top, bool isSelected)
@@ -116,15 +92,6 @@ void PokemonCard::drawIcon(const std::string &iconUrl, float left, float top, bo
    const float size = isSelected ? kSelectedIconSize : kIconSize;
    const SDL_FRect area = {left + (kWidth - size) / 2, top + kIconCenterTop - size / 2, size, size};
    renderer.drawTexture(textureLoader.find(iconUrl), area);
-}
-
-void PokemonCard::drawTypes(const api::PokemonSummary &pokemon, float left, float top)
-{
-   const bool hasTwoTypes = !pokemon.type2.empty();
-   const float totalWidth = hasTwoTypes ? TypeBadge::kWidth * 2 + kTypesGap : TypeBadge::kWidth;
-   const float firstLeft = left + (kWidth - totalWidth) / 2;
-   typeBadge.draw(pokemon.type, firstLeft, top);
-   if (hasTwoTypes) typeBadge.draw(pokemon.type2, firstLeft + TypeBadge::kWidth + kTypesGap, top);
 }
 
 } // namespace ui

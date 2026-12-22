@@ -10,17 +10,21 @@
 |-------|-------------|--------|
 | 0 | HTTPS connection (curl + mbedTLS) and JSON parsing in a console | ✅ Done |
 | 1 | Pokémon list with graphics (SDL2), icons, and SD card cache | ✅ Works in Cemu, real hardware pending |
-| 2 | Detail screen: sprite, types, abilities, stats, and Pokédex entry | ⏳ Pending |
+| 2 | Detail screen: Home model, shiny, types, abilities, stats, and Pokédex entry | ✅ Works in Cemu, real hardware pending |
 | 3 | Generation filters, es/en language, touchscreen, evolution chain | ⏳ Pending |
 
-The app opens on the list of all 1025 Pokémon. The list and the icons are saved on the SD card (`SD:/poochydex/`), so what has already been seen loads right away and also works offline.
+The app opens on the list of all 1025 Pokémon, and each one has its own detail screen. Everything is saved on the SD card (`SD:/poochydex/`), so what has already been seen loads right away and also works offline.
 
-| Control | Action |
-|---------|--------|
-| D-pad / left stick | Move the selection |
-| L / R | Previous / next page |
-| X | Try again when the list could not be updated |
-| HOME | Exit |
+| Control | In the list | In the detail screen |
+|---------|-------------|----------------------|
+| D-pad / left stick | Move the selection | |
+| L / R | Previous / next page | |
+| A | Open the selected Pokémon | |
+| B | | Back to the list |
+| ZL / ZR | | Previous / next Pokémon |
+| X | | Normal / shiny |
+| Y | Try again after a connection error | Try again after a connection error |
+| HOME | Exit | Exit |
 
 ## Requirements
 
@@ -60,13 +64,13 @@ The console or emulator needs internet access and the **correct date and time**;
 ```
 source/
   main.cpp            entry point and main loop
-  api/                Poochydex API: list request, parsing, and refresh
+  api/                Poochydex API and PokéAPI: requests, parsing, and background loading
   cache/              files saved on the SD card
   gfx/                SDL2 window, text, shapes, and background image loading
   input/              GamePad
   net/                internet connection and HTTPS client built on libcurl
   platform/           worker thread priority
-  ui/                 list screen and its components
+  ui/                 list and detail screens, and their components
 data/
   cacert.pem          Mozilla root certificates, embedded in the executable
 CMakeLists.txt
@@ -75,7 +79,7 @@ CMakeLists.txt
 ## Data sources
 
 - [Poochydex API](https://poochy-dex-api-node-js.vercel.app/api/pokemon): Pokémon list and sprites.
-- [PokéAPI](https://pokeapi.co/): details for each Pokémon and species.
+- [PokéAPI](https://pokeapi.co/): details for each Pokémon and species, and the shiny models from #494 on.
 - Root certificates: [Mozilla bundle published by curl](https://curl.se/docs/caextract.html).
 
 ## Disclaimer

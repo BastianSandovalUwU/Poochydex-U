@@ -1,14 +1,12 @@
 #pragma once
 
-#include <vector>
-
 #include "api/pokemon_catalog.h"
-#include "api/poochydex_api.h"
 #include "gfx/renderer.h"
 #include "gfx/texture_loader.h"
 #include "input/gamepad.h"
 #include "ui/loading_spinner.h"
 #include "ui/pokemon_card.h"
+#include "ui/pokemon_selection.h"
 
 namespace ui {
 
@@ -16,15 +14,18 @@ namespace ui {
 class ListScreen {
 public:
    ListScreen(gfx::Renderer &targetRenderer, gfx::TextureLoader &iconLoader,
-              api::PokemonCatalog &pokemonCatalog);
+              api::PokemonCatalog &pokemonCatalog, PokemonSelection &pokemonSelection);
+
+   // Shows the selected Pokemon at once, without the scroll animation.
+   void open();
 
    void update(const input::Gamepad &gamepad, float elapsedSeconds);
    void draw();
 
 private:
    void handleNavigation(const input::Gamepad &gamepad);
-   void select(int pokemonIndex);
    void movePage(int pageCount);
+   void followSelection();
    void animateScroll(float elapsedSeconds);
 
    int rowCount() const;
@@ -42,11 +43,10 @@ private:
    gfx::Renderer &renderer;
    gfx::TextureLoader &textureLoader;
    api::PokemonCatalog &catalog;
+   PokemonSelection &selection;
    PokemonCard pokemonCard;
    LoadingSpinner loadingSpinner;
 
-   std::vector<api::PokemonSummary> pokemonList;
-   int selectedIndex = 0;
    int firstVisibleRow = 0;
    float scrollOffset = 0;
 };

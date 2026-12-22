@@ -20,7 +20,9 @@ std::string absolutePath(const std::string &relativePath)
 void initialize()
 {
    mkdir(kRootFolder, kFolderPermissions);
-   mkdir(absolutePath(kImageFolder).c_str(), kFolderPermissions);
+   for (const char *folder : {kImageFolder, kPokemonFolder, kAbilityFolder}) {
+      mkdir(absolutePath(folder).c_str(), kFolderPermissions);
+   }
 }
 
 bool readFile(const std::string &relativePath, std::string &contents)

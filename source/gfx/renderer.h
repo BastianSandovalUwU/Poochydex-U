@@ -60,13 +60,28 @@ public:
    void drawRotatedTexture(SDL_Texture *texture, const SDL_FRect &area, float degrees);
 
    // Centered vertically in the area. Text that does not fit is shortened with "...". When a frame
-   // has too many new texts, the last ones are left for the next frames.
-   void drawText(const std::string &text, const SDL_FRect &area, FontSize fontSize,
-                 SDL_Color color, TextAlignment alignment = TextAlignment::Left);
+   // has too many new texts, the last ones are left for the next frames. Returns the drawn width.
+   float drawText(const std::string &text, const SDL_FRect &area, FontSize fontSize,
+                  SDL_Color color, TextAlignment alignment = TextAlignment::Left);
+
+   // Starts at the top left corner of the area and takes as many lines as it needs. When it does
+   // not fit in the area, it is drawn with a smaller font.
+   void drawParagraph(const std::string &text, const SDL_FRect &area, FontSize fontSize,
+                      SDL_Color color);
 
    TexturePointer createTexture(SDL_Surface *surface);
 
+   // White, so that it can be drawn with any tint.
+   TexturePointer createRoundedRect(int width, int height, float radius);
+
 private:
+   struct TextLayout {
+      FontSize fontSize;
+      int maximumWidth;
+      // Zero for texts of a single line.
+      int paragraphHeight;
+   };
+
    struct CachedText {
       TexturePointer texture;
       int width = 0;
@@ -77,8 +92,10 @@ private:
    bool openFonts();
    TTF_Font *fontFor(FontSize fontSize) const;
    std::string shortenToFit(TTF_Font *font, const std::string &text, int maximumWidth) const;
-   CachedText renderText(const std::string &text, FontSize fontSize, int maximumWidth);
-   const CachedText *findOrRenderText(const std::string &text, FontSize fontSize, int maximumWidth);
+   SurfacePointer renderLine(const std::string &text, const TextLayout &layout) const;
+   SurfacePointer renderParagraph(const std::string &text, const TextLayout &layout) const;
+   CachedText renderText(const std::string &text, const TextLayout &layout);
+   const CachedText *findOrRenderText(const std::string &text, const TextLayout &layout);
    void discardUnusedTexts();
 
    static constexpr int kFontCount = 4;

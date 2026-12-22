@@ -53,7 +53,11 @@ target_include_directories(${PROJECT_NAME} PRIVATE source)
 
 target_sources(${PROJECT_NAME} PRIVATE
 	source/main.cpp
+	source/api/detail_loader.cpp
+	source/api/json.cpp
+	source/api/pokeapi.cpp
 	source/api/pokemon_catalog.cpp
+	source/api/pokemon_detail.cpp
 	source/api/poochydex_api.cpp
 	source/cache/sd_cache.cpp
 	source/gfx/renderer.cpp
@@ -63,9 +67,16 @@ target_sources(${PROJECT_NAME} PRIVATE
 	source/net/http.cpp
 	source/net/network.cpp
 	source/platform/worker_thread.cpp
+	source/ui/app.cpp
+	source/ui/detail_card.cpp
+	source/ui/detail_screen.cpp
 	source/ui/list_screen.cpp
 	source/ui/loading_spinner.cpp
+	source/ui/pokeball_card.cpp
 	source/ui/pokemon_card.cpp
 	source/ui/pokemon_labels.cpp
-	source/ui/type_badge.cpp
+	source/ui/pokemon_selection.cpp
+	source/ui/screen_bars.cpp
+	source/ui/stats_table.cpp
+	source/ui/type_badges.cpp
 )

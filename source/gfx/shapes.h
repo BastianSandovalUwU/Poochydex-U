@@ -15,6 +15,8 @@ struct RoundedRect {
    float softness = 1.0f;
 };
 
+RoundedRect makeCircle(float centerLeft, float centerTop, float radius, SDL_Color color);
+
 // Transparent canvas where shapes are painted once, to become a texture the GPU can reuse.
 SurfacePointer createCanvas(int width, int height);
 

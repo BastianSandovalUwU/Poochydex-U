@@ -1,0 +1,34 @@
+#pragma once
+
+#include <string>
+
+#include "api/poochydex_api.h"
+#include "gfx/renderer.h"
+
+namespace ui {
+
+struct TypeBadgeStyle {
+   int width;
+   int height;
+   float cornerRadius;
+   float gap;
+   gfx::FontSize fontSize;
+};
+
+// Colored labels with the types of a Pokemon.
+class TypeBadges {
+public:
+   TypeBadges(gfx::Renderer &targetRenderer, const TypeBadgeStyle &badgeStyle);
+
+   // Draws one or two labels, centered around that position.
+   void draw(const api::PokemonSummary &pokemon, float centerLeft, float top);
+
+private:
+   void drawBadge(const std::string &type, float left, float top);
+
+   gfx::Renderer &renderer;
+   TypeBadgeStyle style;
+   gfx::TexturePointer background;
+};
+
+} // namespace ui

@@ -5,6 +5,8 @@
 
 #include <coreinit/memory.h>
 
+#include "gfx/shapes.h"
+
 namespace gfx {
 
 namespace {
@@ -131,12 +133,11 @@ void Renderer::drawRotatedTexture(SDL_Texture *texture, const SDL_FRect &area, f
    SDL_RenderCopyExF(renderer, texture, nullptr, &area, degrees, nullptr, SDL_FLIP_NONE);
 }
 
-void Renderer::drawText(const std::string &text, const SDL_FRect &area, FontSize fontSize,
-                        SDL_Color color, TextAlignment alignment)
+float Renderer::drawText(const std::string &text, const SDL_FRect &area, FontSize fontSize,
+                         SDL_Color color, TextAlignment alignment)
 {
-   if (text.empty()) return;
-   const CachedText *cachedText = findOrRenderText(text, fontSize, (int)area.w);
-   if (!cachedText) return;
+   const CachedText *cachedText = findOrRenderText(text, {fontSize, (int)area.w, 0});
+   if (!cachedText) return 0;
 
    float left = area.x;
    if (alignment == TextAlignment::Center) left += (area.w - cachedText->width) / 2;
@@ -147,11 +148,30 @@ void Renderer::drawText(const std::string &text, const SDL_FRect &area, FontSize
    const SDL_FRect textArea = {std::round(left), std::round(top), (float)cachedText->width,
                                (float)cachedText->height};
    drawTexture(cachedText->texture.get(), textArea, color);
+   return textArea.w;
+}
+
+void Renderer::drawParagraph(const std::string &text, const SDL_FRect &area, FontSize fontSize,
+                             SDL_Color color)
+{
+   const CachedText *cachedText = findOrRenderText(text, {fontSize, (int)area.w, (int)area.h});
+   if (!cachedText) return;
+
+   const SDL_FRect textArea = {area.x, area.y, (float)cachedText->width,
+                               (float)cachedText->height};
+   drawTexture(cachedText->texture.get(), textArea, color);
 }
 
 TexturePointer Renderer::createTexture(SDL_Surface *surface)
 {
    return TexturePointer(SDL_CreateTextureFromSurface(renderer, surface));
+}
+
+TexturePointer Renderer::createRoundedRect(int width, int height, float radius)
+{
+   const SurfacePointer canvas = createCanvas(width, height);
+   paintRoundedRect(canvas.get(), {{0, 0, (float)width, (float)height}, radius, kWhite});
+   return createTexture(canvas.get());
 }
 
 TTF_Font *Renderer::fontFor(FontSize fontSize) const
@@ -168,16 +188,33 @@ std::string Renderer::shortenToFit(TTF_Font *font, const std::string &text, int 
    return firstCharacters(text, fittingCharacters) + kEllipsis;
 }
 
-Renderer::CachedText Renderer::renderText(const std::string &text, FontSize fontSize,
-                                          int maximumWidth)
+SurfacePointer Renderer::renderLine(const std::string &text, const TextLayout &layout) const
 {
-   TTF_Font *font = fontFor(fontSize);
-   // Rendered in white so that any color can be applied when drawing it.
+   TTF_Font *font = fontFor(layout.fontSize);
    SurfacePointer surface(TTF_RenderUTF8_Blended(font, text.c_str(), kWhite));
-   if (surface && surface->w > maximumWidth) {
-      const std::string shortenedText = shortenToFit(font, text, maximumWidth);
+   if (surface && surface->w > layout.maximumWidth) {
+      const std::string shortenedText = shortenToFit(font, text, layout.maximumWidth);
       surface.reset(TTF_RenderUTF8_Blended(font, shortenedText.c_str(), kWhite));
    }
+   return surface;
+}
+
+SurfacePointer Renderer::renderParagraph(const std::string &text, const TextLayout &layout) const
+{
+   SurfacePointer surface;
+   for (int fontIndex = static_cast<int>(layout.fontSize); fontIndex >= 0; --fontIndex) {
+      surface.reset(TTF_RenderUTF8_Blended_Wrapped(fonts[fontIndex], text.c_str(), kWhite,
+                                                   layout.maximumWidth));
+      if (surface && surface->h <= layout.paragraphHeight) break;
+   }
+   return surface;
+}
+
+Renderer::CachedText Renderer::renderText(const std::string &text, const TextLayout &layout)
+{
+   // Rendered in white so that any color can be applied when drawing it.
+   const SurfacePointer surface =
+      layout.paragraphHeight > 0 ? renderParagraph(text, layout) : renderLine(text, layout);
 
    CachedText renderedText;
    if (surface) {
@@ -188,16 +225,18 @@ Renderer::CachedText Renderer::renderText(const std::string &text, FontSize font
    return renderedText;
 }
 
-const Renderer::CachedText *Renderer::findOrRenderText(const std::string &text, FontSize fontSize,
-                                                       int maximumWidth)
+const Renderer::CachedText *Renderer::findOrRenderText(const std::string &text,
+                                                       const TextLayout &layout)
 {
-   const std::string cacheKey = std::to_string(static_cast<int>(fontSize)) + "/" +
-                                std::to_string(maximumWidth) + "/" + text;
+   if (text.empty()) return nullptr;
+   const std::string cacheKey = std::to_string(static_cast<int>(layout.fontSize)) + "/" +
+                                std::to_string(layout.maximumWidth) + "/" +
+                                std::to_string(layout.paragraphHeight) + "/" + text;
    auto cacheEntry = textCache.find(cacheKey);
    if (cacheEntry == textCache.end()) {
       if (OSTicksToMilliseconds(textPreparationTime) >= kTextMillisecondsPerFrame) return nullptr;
       const OSTime startTime = OSGetSystemTime();
-      cacheEntry = textCache.emplace(cacheKey, renderText(text, fontSize, maximumWidth)).first;
+      cacheEntry = textCache.emplace(cacheKey, renderText(text, layout)).first;
       textPreparationTime += OSGetSystemTime() - startTime;
    }
    cacheEntry->second.lastUsedFrame = currentFrame;

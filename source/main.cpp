@@ -7,14 +7,13 @@
 #include <whb/log_console.h>
 #include <whb/proc.h>
 
-#include "api/pokemon_catalog.h"
 #include "cache/sd_cache.h"
 #include "gfx/renderer.h"
 #include "gfx/texture_loader.h"
 #include "input/gamepad.h"
 #include "net/http.h"
 #include "net/network.h"
-#include "ui/list_screen.h"
+#include "ui/app.h"
 #include "ui/theme.h"
 
 namespace {
@@ -31,10 +30,8 @@ void discardSdlEvents()
 void runMainLoop(gfx::Renderer &renderer)
 {
    gfx::TextureLoader textureLoader(renderer);
-   api::PokemonCatalog catalog;
-   ui::ListScreen listScreen(renderer, textureLoader, catalog);
+   ui::App app(renderer, textureLoader);
    input::Gamepad gamepad;
-   catalog.startLoading();
 
    uint64_t previousMilliseconds = SDL_GetTicks64();
    while (WHBProcIsRunning()) {
@@ -47,10 +44,10 @@ void runMainLoop(gfx::Renderer &renderer)
       previousMilliseconds = currentMilliseconds;
 
       gamepad.update();
-      listScreen.update(gamepad, elapsedSeconds);
+      app.update(gamepad, elapsedSeconds);
 
       renderer.beginFrame(ui::kBackgroundColor);
-      listScreen.draw();
+      app.draw();
       renderer.endFrame();
       textureLoader.update();
    }

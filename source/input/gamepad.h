@@ -11,6 +11,11 @@ enum class Action {
    MoveRight,
    PreviousPage,
    NextPage,
+   PreviousPokemon,
+   NextPokemon,
+   Open,
+   Back,
+   ToggleShiny,
    Retry,
    Count,
 };

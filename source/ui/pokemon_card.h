@@ -3,7 +3,7 @@
 #include "api/poochydex_api.h"
 #include "gfx/renderer.h"
 #include "gfx/texture_loader.h"
-#include "ui/type_badge.h"
+#include "ui/type_badges.h"
 
 namespace ui {
 
@@ -19,11 +19,10 @@ public:
 
 private:
    void drawIcon(const std::string &iconUrl, float left, float top, bool isSelected);
-   void drawTypes(const api::PokemonSummary &pokemon, float left, float top);
 
    gfx::Renderer &renderer;
    gfx::TextureLoader &textureLoader;
-   TypeBadge typeBadge;
+   TypeBadges typeBadges;
    gfx::TexturePointer background;
    gfx::TexturePointer selectedBackground;
 };

@@ -1,0 +1,34 @@
+#pragma once
+
+#include "api/detail_loader.h"
+#include "api/pokemon_catalog.h"
+#include "gfx/renderer.h"
+#include "gfx/texture_loader.h"
+#include "input/gamepad.h"
+#include "ui/detail_screen.h"
+#include "ui/list_screen.h"
+#include "ui/pokemon_selection.h"
+
+namespace ui {
+
+// Has all the screens and decides which one is open.
+class App {
+public:
+   App(gfx::Renderer &renderer, gfx::TextureLoader &textureLoader);
+
+   void update(const input::Gamepad &gamepad, float elapsedSeconds);
+   void draw();
+
+private:
+   void updateList(const input::Gamepad &gamepad, float elapsedSeconds);
+   void updateDetail(const input::Gamepad &gamepad);
+
+   api::PokemonCatalog catalog;
+   api::DetailLoader detailLoader;
+   PokemonSelection selection;
+   ListScreen listScreen;
+   DetailScreen detailScreen;
+   bool isDetailOpen = false;
+};
+
+} // namespace ui

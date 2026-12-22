@@ -22,7 +22,12 @@ constexpr ActionButtons kActionButtons[] = {
    {Action::MoveRight, VPAD_BUTTON_RIGHT | VPAD_STICK_L_EMULATION_RIGHT},
    {Action::PreviousPage, VPAD_BUTTON_L},
    {Action::NextPage, VPAD_BUTTON_R},
-   {Action::Retry, VPAD_BUTTON_X},
+   {Action::PreviousPokemon, VPAD_BUTTON_ZL},
+   {Action::NextPokemon, VPAD_BUTTON_ZR},
+   {Action::Open, VPAD_BUTTON_A},
+   {Action::Back, VPAD_BUTTON_B},
+   {Action::ToggleShiny, VPAD_BUTTON_X},
+   {Action::Retry, VPAD_BUTTON_Y},
 };
 
 } // namespace

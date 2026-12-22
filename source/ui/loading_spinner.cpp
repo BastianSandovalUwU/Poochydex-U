@@ -19,7 +19,7 @@ constexpr float kButtonDotRadius = 6;
 
 gfx::RoundedRect circle(float radius, SDL_Color color)
 {
-   return {{kCenter - radius, kCenter - radius, radius * 2, radius * 2}, radius, color};
+   return gfx::makeCircle(kCenter, kCenter, radius, color);
 }
 
 } // namespace
