@@ -3,8 +3,8 @@
 namespace ui {
 
 App::App(gfx::Renderer &renderer, gfx::TextureLoader &textureLoader)
-   : listScreen(renderer, textureLoader, catalog, selection),
-     detailScreen(renderer, textureLoader, detailLoader, selection)
+   : listScreen(renderer, textureLoader, settings, catalog, selection),
+     detailScreen(renderer, textureLoader, settings, detailLoader, selection)
 {
    catalog.startLoading();
 }
@@ -14,6 +14,7 @@ void App::update(const input::Gamepad &gamepad, float elapsedSeconds)
    std::vector<api::PokemonSummary> newList;
    if (catalog.takeNewList(newList)) selection.replaceList(std::move(newList));
 
+   if (gamepad.isPressed(input::Action::ToggleLanguage)) settings.toggleLanguage();
    if (isDetailOpen) {
       updateDetail(gamepad);
    } else {

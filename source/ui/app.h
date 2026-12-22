@@ -8,6 +8,7 @@
 #include "ui/detail_screen.h"
 #include "ui/list_screen.h"
 #include "ui/pokemon_selection.h"
+#include "ui/settings.h"
 
 namespace ui {
 
@@ -23,6 +24,7 @@ private:
    void updateList(const input::Gamepad &gamepad, float elapsedSeconds);
    void updateDetail(const input::Gamepad &gamepad);
 
+   Settings settings;
    api::PokemonCatalog catalog;
    api::DetailLoader detailLoader;
    PokemonSelection selection;

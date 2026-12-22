@@ -11,9 +11,12 @@
 | 0 | HTTPS connection (curl + mbedTLS) and JSON parsing in a console | ✅ Done |
 | 1 | Pokémon list with graphics (SDL2), icons, and SD card cache | ✅ Works in Cemu, real hardware pending |
 | 2 | Detail screen: Home model, shiny, types, abilities, stats, and Pokédex entry | ✅ Works in Cemu, real hardware pending |
-| 3 | Generation filters, es/en language, touchscreen, evolution chain | ⏳ Pending |
+| 3 | Spanish / English toggle | ✅ Works in Cemu, real hardware pending |
+| 3 | Generation filters, touchscreen, evolution chain | ⏳ Pending |
 
 The app opens on the list of all 1025 Pokémon, and each one has its own detail screen. Everything is saved on the SD card (`SD:/poochydex/`), so what has already been seen loads right away and also works offline.
+
+It starts in Spanish. The + button switches between Spanish and English at any time, and the choice is remembered.
 
 | Control | In the list | In the detail screen |
 |---------|-------------|----------------------|
@@ -23,6 +26,7 @@ The app opens on the list of all 1025 Pokémon, and each one has its own detail 
 | B | | Back to the list |
 | ZL / ZR | | Previous / next Pokémon |
 | X | | Normal / shiny |
+| + | Spanish / English | Spanish / English |
 | Y | Try again after a connection error | Try again after a connection error |
 | HOME | Exit | Exit |
 
@@ -68,6 +72,7 @@ source/
   cache/              files saved on the SD card
   gfx/                SDL2 window, text, shapes, and background image loading
   input/              GamePad
+  localization/       on-screen texts and official names, in Spanish and English
   net/                internet connection and HTTPS client built on libcurl
   platform/           worker thread priority
   ui/                 list and detail screens, and their components

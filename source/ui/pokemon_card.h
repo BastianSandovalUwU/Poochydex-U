@@ -3,6 +3,7 @@
 #include "api/poochydex_api.h"
 #include "gfx/renderer.h"
 #include "gfx/texture_loader.h"
+#include "localization/language.h"
 #include "ui/type_badges.h"
 
 namespace ui {
@@ -15,7 +16,8 @@ public:
 
    PokemonCard(gfx::Renderer &targetRenderer, gfx::TextureLoader &iconLoader);
 
-   void draw(const api::PokemonSummary &pokemon, float left, float top, bool isSelected);
+   void draw(const api::PokemonSummary &pokemon, localization::Language language, float left,
+             float top, bool isSelected);
 
 private:
    void drawIcon(const std::string &iconUrl, float left, float top, bool isSelected);

@@ -1,6 +1,7 @@
 #include "detail_card.h"
 
 #include "gfx/shapes.h"
+#include "localization/texts.h"
 #include "ui/pokeball_card.h"
 #include "ui/pokemon_labels.h"
 #include "ui/theme.h"
@@ -56,29 +57,31 @@ DetailCard::DetailCard(gfx::Renderer &targetRenderer, gfx::TextureLoader &imageL
 }
 
 void DetailCard::draw(const api::PokemonSummary &pokemon, const api::PokemonDetail *detail,
-                      bool isShiny, float left, float top)
+                      localization::Language language, bool isShiny, float left, float top)
 {
    std::string title = "N\u00b0 " + formatNumber(pokemon.number);
    SDL_Texture *model = textureLoader.find(pokemon.homeUrl);
    if (isShiny) {
+      title += "  -  ";
       // The normal model stays while the shiny one loads.
       SDL_Texture *shinyModel = textureLoader.find(pokemon.homeShinyUrl);
       if (shinyModel) {
          model = shinyModel;
-         title += "  -  Shiny";
+         title += texts::kShiny.in(language);
       } else if (textureLoader.hasFailed(pokemon.homeShinyUrl)) {
-         title += "  -  Shiny not available";
+         title += texts::kShinyNotAvailable.in(language);
       } else {
-         title += "  -  Loading shiny...";
+         title += texts::kLoadingShiny.in(language);
       }
    }
 
    renderer.drawTexture(background.get(), {left, top, kWidth, kHeight});
    drawTitle(title, left, top);
    drawModel(pokemon, model, left, top);
-   typeBadges.draw(pokemon, left + kWidth / 2.0f, top + kTypesTop);
-   drawMeasure("Height", detail ? formatHeight(detail->heightDecimeters) : "", left, top);
-   drawMeasure("Weight", detail ? formatWeight(detail->weightHectograms) : "",
+   typeBadges.draw(pokemon, language, left + kWidth / 2.0f, top + kTypesTop);
+   drawMeasure(texts::kHeight.in(language), detail ? formatHeight(detail->heightDecimeters) : "",
+               left, top);
+   drawMeasure(texts::kWeight.in(language), detail ? formatWeight(detail->weightHectograms) : "",
                left + kMeasureWidth, top);
 }
 

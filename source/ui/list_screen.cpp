@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "localization/texts.h"
+#include "ui/failure_message.h"
 #include "ui/pokemon_labels.h"
 #include "ui/screen_bars.h"
 #include "ui/theme.h"
@@ -30,16 +32,17 @@ constexpr float kScrollBarLeft = gfx::kScreenWidth - 28;
 constexpr float kScrollBarMinimumHeight = 32;
 
 constexpr float kSpinnerTop = 260;
-constexpr float kLoadingTop = 380;
-constexpr float kErrorTop = 320;
-constexpr float kMessageLineHeight = 40;
+constexpr SDL_FRect kLoadingArea = {kContentLeft, 380, kContentWidth, 40};
+constexpr SDL_FRect kFailureArea = {kContentLeft, 0, kContentWidth, gfx::kScreenHeight};
 
 } // namespace
 
 ListScreen::ListScreen(gfx::Renderer &targetRenderer, gfx::TextureLoader &iconLoader,
-                       api::PokemonCatalog &pokemonCatalog, PokemonSelection &pokemonSelection)
+                       const Settings &userSettings, api::PokemonCatalog &pokemonCatalog,
+                       PokemonSelection &pokemonSelection)
    : renderer(targetRenderer),
      textureLoader(iconLoader),
+     settings(userSettings),
      catalog(pokemonCatalog),
      selection(pokemonSelection),
      pokemonCard(targetRenderer, iconLoader),
@@ -138,20 +141,14 @@ void ListScreen::draw()
 
 void ListScreen::drawEmptyState()
 {
-   SDL_FRect line = {kContentLeft, kLoadingTop, kContentWidth, kMessageLineHeight};
-   if (catalog.status() == api::CatalogStatus::Loading) {
-      loadingSpinner.draw((gfx::kScreenWidth - LoadingSpinner::kSize) / 2.0f, kSpinnerTop);
-      renderer.drawText("Loading...", line, gfx::FontSize::Large, kTextColor,
-                        gfx::TextAlignment::Center);
+   const localization::Language language = settings.language();
+   if (catalog.status() == api::CatalogStatus::Failed) {
+      drawFailureMessage(renderer, catalog.failure(), language, kFailureArea);
       return;
    }
-
-   line.y = kErrorTop;
-   renderer.drawText(catalog.errorMessage(), line, gfx::FontSize::Medium, kWarningColor,
-                     gfx::TextAlignment::Center);
-   line.y += kMessageLineHeight;
-   renderer.drawText("Press Y to try again", line, gfx::FontSize::Medium, kTextColor,
-                     gfx::TextAlignment::Center);
+   loadingSpinner.draw((gfx::kScreenWidth - LoadingSpinner::kSize) / 2.0f, kSpinnerTop);
+   renderer.drawText(texts::kLoadingList.in(language), kLoadingArea, gfx::FontSize::Large,
+                     kTextColor, gfx::TextAlignment::Center);
 }
 
 void ListScreen::drawGrid()
@@ -174,7 +171,7 @@ void ListScreen::drawRow(int row, float top)
    for (int pokemonIndex = firstIndex; pokemonIndex < endIndex; ++pokemonIndex) {
       const float left = kContentLeft + (pokemonIndex - firstIndex) * kColumnWidth;
       const bool isSelected = pokemonIndex == selection.index();
-      pokemonCard.draw(selection.at(pokemonIndex), left, top, isSelected);
+      pokemonCard.draw(selection.at(pokemonIndex), settings.language(), left, top, isSelected);
    }
 }
 
@@ -204,25 +201,28 @@ void ListScreen::drawScrollBar()
 
 void ListScreen::drawHeader()
 {
+   const localization::Language language = settings.language();
    drawHeaderBar(renderer, selection);
-   renderer.drawText("Pok\u00e9mon List", kHeaderContentArea, gfx::FontSize::Large, kTextColor);
+   renderer.drawText(texts::kListTitle.in(language), kHeaderContentArea, gfx::FontSize::Large,
+                     kTextColor);
 
    const api::CatalogStatus status = catalog.status();
    if (status == api::CatalogStatus::Loading) {
-      renderer.drawText("Updating...", kHeaderContentArea, gfx::FontSize::Small,
-                        kSecondaryTextColor, gfx::TextAlignment::Center);
+      renderer.drawText(texts::kUpdatingList.in(language), kHeaderContentArea,
+                        gfx::FontSize::Small, kSecondaryTextColor, gfx::TextAlignment::Center);
    } else if (status == api::CatalogStatus::Failed) {
-      renderer.drawText("Showing the saved list - Press Y to update", kHeaderContentArea,
-                        gfx::FontSize::Small, kWarningColor, gfx::TextAlignment::Center);
+      renderer.drawText(texts::kSavedList.in(language), kHeaderContentArea, gfx::FontSize::Small,
+                        kWarningColor, gfx::TextAlignment::Center);
    }
 }
 
 void ListScreen::drawFooter()
 {
-   drawFooterBar(renderer, "A: Open     D-Pad: Move     L / R: Page     HOME: Exit");
+   const localization::Language language = settings.language();
+   drawFooterBar(renderer, texts::kListControls.in(language));
 
    const api::PokemonSummary &pokemon = selection.selected();
-   renderer.drawText(formatNumber(pokemon.number) + "  " + formatName(pokemon.name),
+   renderer.drawText(formatNumber(pokemon.number) + "  " + pokemon.name.in(language),
                      kFooterContentArea, gfx::FontSize::Medium, kTextColor);
 }
 

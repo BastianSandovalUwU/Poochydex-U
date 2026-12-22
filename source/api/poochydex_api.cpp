@@ -2,6 +2,7 @@
 
 #include "api/json.h"
 #include "api/pokeapi.h"
+#include "localization/names.h"
 
 namespace api {
 
@@ -12,7 +13,7 @@ PokemonSummary readPokemon(json_t *pokemonJson)
    PokemonSummary pokemon;
    pokemon.number = json::readInteger(pokemonJson, "number");
    pokemon.generationId = json::readInteger(pokemonJson, "generationId");
-   pokemon.name = json::readString(pokemonJson, "name");
+   pokemon.name = localization::pokemonName(json::readString(pokemonJson, "name"));
    pokemon.type = json::readString(pokemonJson, "type");
    pokemon.type2 = json::readString(pokemonJson, "type2");
 
@@ -38,7 +39,7 @@ std::vector<PokemonSummary> parsePokemonList(const std::string &responseBody)
    json_t *pokemonJson;
    json_array_foreach(pokemonArray, pokemonIndex, pokemonJson) {
       PokemonSummary pokemon = readPokemon(pokemonJson);
-      if (!pokemon.name.empty()) pokemonList.push_back(std::move(pokemon));
+      if (!pokemon.name.english.empty()) pokemonList.push_back(std::move(pokemon));
    }
    return pokemonList;
 }

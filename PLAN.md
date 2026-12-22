@@ -69,7 +69,7 @@ All sprites are hosted on `i.imgur.com`: icons are 128×128 PNG (~12 KB), Home m
 
 Goal: prove HTTPS + JSON work on real hardware before writing any UI.
 
-Implemented: `source/net/http.{h,cpp}` (curl wrapper with embedded certificates, `User-Agent`, timeouts, gzip/brotli, abort flag) and `source/main.cpp` (console test running on a worker thread).
+Implemented: `source/net/http.{h,cpp}` (curl wrapper with embedded certificates, `User-Agent`, timeouts, gzip, abort flag) and `source/main.cpp` (console test running on a worker thread).
 
 Results on real hardware (2026-12-21):
 
@@ -82,6 +82,7 @@ Results on real hardware (2026-12-21):
 Problems found and solved:
 - **`CURLE_SSL_CACERT_BADFILE` (77):** devkitPro's libcurl has a compiled-in default CA path (`/vol/storage_mlc01/sys/title/0005001b/10054000/content/scerts`) that the app cannot read. Fixed by setting `CURLOPT_CAPATH` and `CURLOPT_CAINFO` to `nullptr` and using only `CURLOPT_CAINFO_BLOB`.
 - **Brotli link errors:** `libcurl.pc` does not declare brotli; linked explicitly via `libbrotlidec`.
+- **Downloads that failed now and then with `CURLE_BAD_CONTENT_ENCODING` (61)**, found during Phase 3: the responses were correct, but Cemu's recompiler breaks devkitPro's Brotli decoder, which then rejects them depending on how many bytes arrive in the first piece. The same program works with Cemu's `--force-interpreter`, so a real console should not be affected (not tested). Fixed by asking only for gzip, which works in every case tried and takes practically the same (+0.7 % in 76 PokéAPI responses). In Cemu, opening the details of the last 22 Pokémon with an empty SD card went from 2 loaded to all 22, and 1064 more requests had no failures. Brotli is still linked because libcurl needs it.
 - **`ACConnect()` returns `NNResult`, not `bool`:** use `NNResult_IsFailure`.
 - **WHB console font has no UTF-8:** on-screen text must be ASCII until SDL2_ttf is in place.
 - **Editor errors:** clangd needs `.clangd` (strips GCC-only flags, adds devkitPPC C++ headers) plus `build/compile_commands.json`.
@@ -177,17 +178,51 @@ Still to check on real hardware:
 - How long `ACConnect()` blocks without a network.
 - The layout with the console font. A paragraph that does not fit uses a smaller size.
 
-## 8. Phase 3: extras
+## 8. Phase 3: extras (in progress)
 
-- Generation and form filters (same rules as the Angular filter, section 2).
-- es / en language toggle (stat labels, type names, flavor text, ability names). Details are already saved in both languages.
-- Touchscreen on the GamePad.
-- Dual screen: list on the GamePad, detail on the TV.
-- Evolution chain (`evolution_chain.url` from the species).
-- Wiimote / Pro Controller support.
+- [x] es / en language toggle. Checked in Cemu; real hardware pending.
+- [ ] Generation and form filters (same rules as the Angular filter, section 2).
+- [ ] Touchscreen on the GamePad.
+- [ ] Dual screen: list on the GamePad, detail on the TV.
+- [ ] Evolution chain (`evolution_chain.url` from the species).
+- [ ] Wiimote / Pro Controller support.
+
+### Language toggle
+
+Goal: use the whole app in Spanish or in English.
+
+What it does:
+- The + button changes the language in both screens, at once and without downloading anything: the details were already saved in both languages. The footer names the language it changes to.
+- Everything on the screen changes: titles, controls, notices, errors, stats, types, abilities, category, Pokédex entry, and its game. The words are the ones of the web app, and the names are the official ones, taken from the PokéAPI tables.
+- The list now shows the official names too. 21 Pokémon have another name in Spanish (Great Tusk is Colmilargo), and 52 identifiers of the Poochydex API do not give the official name, because they include a form or lack punctuation ("Tornadus Incarnate", "Nidoran F").
+- The choice is saved in `settings.json`, on the SD card.
+
+Decisions:
+- **It starts in Spanish**, like the web app, whatever the language of the console is.
+- **All the texts are together** in `source/localization/`, each one in both languages. The code that draws them only knows their name.
+- **Loaders report the reason of a failure instead of a sentence** (`api::LoadFailure`), so that it can be explained in both languages, even if the language changes afterwards. Below, in small letters, are the HTTP status or the message of curl, which only exists in English.
+- **A text that PokéAPI has not translated yet is shown in English**, which can happen with new Pokémon.
+- The errors that prevent the app from starting stay in English: they are drawn by the system console, before any setting is read.
+
+Checks (2026-12-21):
+
+| Check | Result |
+|-------|--------|
+| The names of the 1025 Pokémon, 18 types, and 7 games, compared with the PokéAPI tables | No differences |
+| Width of every name and text in both languages, with the font of Cemu | All fit, none is shortened |
+| Changing the language in Cemu 2.6 | 60 fps; the 15 to 19 new texts take about 3 ms, in a single frame |
+
+Also checked on a desktop build of the same sources: remembering the choice, changing it right before exiting, damaged or unreadable settings, no SD card, and every kind of failure (no connection, HTTP error, closed connection, unexpected response) in both languages.
+
+Problems found and solved:
+- **"Fantasma" and "Velocidad" barely fit:** the badges of the list are now 74 pixels wide instead of 72, and the names of the stats have 110 instead of 100.
+
+When the Poochydex API adds Pokémon, `localization/names.cpp` needs the ones whose official name cannot be deduced from their identifier, or is different in Spanish.
+
+Still to check on real hardware:
+- That the console font has ♀ and ♂ (Nidoran), and that "Fantasma" fits in its badge.
 
 ## 9. Open questions
 
 - License for the repository (not chosen yet).
-- Default UI language: probably Spanish, with English as an option.
 - Whether to move the heavy PokéAPI aggregation (moves, abilities) into the Poochydex API to reduce requests from the console.

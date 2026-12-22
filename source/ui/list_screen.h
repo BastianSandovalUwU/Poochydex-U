@@ -7,6 +7,7 @@
 #include "ui/loading_spinner.h"
 #include "ui/pokemon_card.h"
 #include "ui/pokemon_selection.h"
+#include "ui/settings.h"
 
 namespace ui {
 
@@ -14,7 +15,8 @@ namespace ui {
 class ListScreen {
 public:
    ListScreen(gfx::Renderer &targetRenderer, gfx::TextureLoader &iconLoader,
-              api::PokemonCatalog &pokemonCatalog, PokemonSelection &pokemonSelection);
+              const Settings &userSettings, api::PokemonCatalog &pokemonCatalog,
+              PokemonSelection &pokemonSelection);
 
    // Shows the selected Pokemon at once, without the scroll animation.
    void open();
@@ -42,6 +44,7 @@ private:
 
    gfx::Renderer &renderer;
    gfx::TextureLoader &textureLoader;
+   const Settings &settings;
    api::PokemonCatalog &catalog;
    PokemonSelection &selection;
    PokemonCard pokemonCard;

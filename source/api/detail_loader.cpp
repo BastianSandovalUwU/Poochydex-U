@@ -14,7 +14,6 @@ namespace api {
 namespace {
 
 constexpr int kFileNameSize = 16;
-constexpr const char *kUnexpectedResponse = "PokeAPI sent an unexpected response";
 
 std::string detailCachePath(int number)
 {
@@ -29,11 +28,11 @@ std::string abilityCachePath(const std::string &identifier)
 }
 
 bool fetch(http::Client &client, const std::string &url, std::string &responseBody,
-           std::string &errorMessage)
+           std::optional<LoadFailure> &failure)
 {
    http::Response response = client.get(url);
    if (!response.isSuccessful()) {
-      errorMessage = response.errorMessage;
+      failure = LoadFailure{FailureReason::RequestFailed, response.errorMessage};
       return false;
    }
    responseBody = std::move(response.body);
@@ -41,7 +40,8 @@ bool fetch(http::Client &client, const std::string &url, std::string &responseBo
 }
 
 // Many Pokemon share the same abilities, so their names are saved on their own.
-bool loadAbilityName(http::Client &client, PokemonAbility &ability, std::string &errorMessage)
+bool loadAbilityName(http::Client &client, PokemonAbility &ability,
+                     std::optional<LoadFailure> &failure)
 {
    const std::string cachePath = abilityCachePath(ability.identifier);
    std::string savedJson;
@@ -54,9 +54,9 @@ bool loadAbilityName(http::Client &client, PokemonAbility &ability, std::string 
    }
 
    std::string responseBody;
-   if (!fetch(client, abilityUrl(ability.identifier), responseBody, errorMessage)) return false;
+   if (!fetch(client, abilityUrl(ability.identifier), responseBody, failure)) return false;
    if (!readAbilityName(responseBody, ability.name)) {
-      errorMessage = kUnexpectedResponse;
+      failure = LoadFailure{FailureReason::UnexpectedResponse, ""};
       return false;
    }
    cache::writeFile(cachePath, serializeText(ability.name));
@@ -108,10 +108,11 @@ const PokemonDetail *DetailLoader::find(int number) const
    return stateOf(number) == State::Ready ? &entries.at(number).detail : nullptr;
 }
 
-std::string DetailLoader::errorMessage(int number) const
+std::optional<LoadFailure> DetailLoader::failure(int number) const
 {
    std::lock_guard<std::mutex> lock(mutex);
-   return stateOf(number) == State::Failed ? entries.at(number).errorMessage : "";
+   if (stateOf(number) != State::Failed) return std::nullopt;
+   return entries.at(number).failure;
 }
 
 void DetailLoader::runWorker(State pendingState)
@@ -158,46 +159,46 @@ void DetailLoader::forgetFailures()
 DetailLoader::Entry DetailLoader::readSaved(int number) const
 {
    std::string savedJson;
-   if (!cache::readFile(detailCachePath(number), savedJson)) return {State::Unsaved, {}, ""};
+   if (!cache::readFile(detailCachePath(number), savedJson)) return {State::Unsaved, {}, {}};
    std::optional<PokemonDetail> detail = parseSavedDetail(savedJson);
-   if (!detail) return {State::Unsaved, {}, ""};
-   return {State::Ready, std::move(*detail), ""};
+   if (!detail) return {State::Unsaved, {}, {}};
+   return {State::Ready, std::move(*detail), {}};
 }
 
 DetailLoader::Entry DetailLoader::download(http::Client &client, int number)
 {
    Entry entry;
-   if (downloadDetail(client, number, entry.detail, entry.errorMessage)) {
+   if (downloadDetail(client, number, entry.detail, entry.failure)) {
       cache::writeFile(detailCachePath(number), serializeDetail(entry.detail));
       entry.state = State::Ready;
    } else {
-      entry.state = entry.errorMessage.empty() ? State::Unsaved : State::Failed;
+      entry.state = entry.failure ? State::Failed : State::Unsaved;
    }
    return entry;
 }
 
-// Without an error message it did not fail: it stopped because another Pokemon is more urgent.
+// When it returns false without a failure, it stopped because another Pokemon is more urgent.
 bool DetailLoader::downloadDetail(http::Client &client, int number, PokemonDetail &detail,
-                                  std::string &errorMessage)
+                                  std::optional<LoadFailure> &failure)
 {
    if (!connect()) {
-      errorMessage = "No internet connection";
+      failure = LoadFailure{FailureReason::NoConnection, ""};
       return false;
    }
 
    std::string pokemonBody;
    std::string speciesBody;
    if (!isMostUrgent(number)) return false;
-   if (!fetch(client, pokemonUrl(number), pokemonBody, errorMessage)) return false;
+   if (!fetch(client, pokemonUrl(number), pokemonBody, failure)) return false;
    if (!isMostUrgent(number)) return false;
-   if (!fetch(client, speciesUrl(number), speciesBody, errorMessage)) return false;
+   if (!fetch(client, speciesUrl(number), speciesBody, failure)) return false;
    if (!readPokemon(std::move(pokemonBody), detail) || !readSpecies(speciesBody, detail)) {
-      errorMessage = kUnexpectedResponse;
+      failure = LoadFailure{FailureReason::UnexpectedResponse, ""};
       return false;
    }
    for (PokemonAbility &ability : detail.abilities) {
       if (!isMostUrgent(number)) return false;
-      if (!loadAbilityName(client, ability, errorMessage)) return false;
+      if (!loadAbilityName(client, ability, failure)) return false;
    }
    return true;
 }

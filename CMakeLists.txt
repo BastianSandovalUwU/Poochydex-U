@@ -64,12 +64,14 @@ target_sources(${PROJECT_NAME} PRIVATE
 	source/gfx/shapes.cpp
 	source/gfx/texture_loader.cpp
 	source/input/gamepad.cpp
+	source/localization/names.cpp
 	source/net/http.cpp
 	source/net/network.cpp
 	source/platform/worker_thread.cpp
 	source/ui/app.cpp
 	source/ui/detail_card.cpp
 	source/ui/detail_screen.cpp
+	source/ui/failure_message.cpp
 	source/ui/list_screen.cpp
 	source/ui/loading_spinner.cpp
 	source/ui/pokeball_card.cpp
@@ -77,6 +79,7 @@ target_sources(${PROJECT_NAME} PRIVATE
 	source/ui/pokemon_labels.cpp
 	source/ui/pokemon_selection.cpp
 	source/ui/screen_bars.cpp
+	source/ui/settings.cpp
 	source/ui/stats_table.cpp
 	source/ui/type_badges.cpp
 )

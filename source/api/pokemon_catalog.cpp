@@ -33,10 +33,10 @@ CatalogStatus PokemonCatalog::status() const
    return currentStatus;
 }
 
-std::string PokemonCatalog::errorMessage() const
+LoadFailure PokemonCatalog::failure() const
 {
    std::lock_guard<std::mutex> lock(mutex);
-   return currentErrorMessage;
+   return currentFailure;
 }
 
 bool PokemonCatalog::takeNewList(std::vector<PokemonSummary> &pokemonList)
@@ -58,28 +58,29 @@ void PokemonCatalog::load()
    }
 
    if (!network::connect()) {
-      finishLoading(CatalogStatus::Failed, "No internet connection");
+      finishLoading(CatalogStatus::Failed, {FailureReason::NoConnection, ""});
       return;
    }
 
    http::Client client;
    http::Response response = client.get(kPokemonListUrl);
    if (!response.isSuccessful()) {
-      finishLoading(CatalogStatus::Failed, response.errorMessage);
+      finishLoading(CatalogStatus::Failed,
+                    {FailureReason::RequestFailed, response.errorMessage});
       return;
    }
 
    if (response.body != currentJson) {
       std::vector<PokemonSummary> pokemonList = parsePokemonList(response.body);
       if (pokemonList.empty()) {
-         finishLoading(CatalogStatus::Failed, "The PoochyDex API sent an unexpected response");
+         finishLoading(CatalogStatus::Failed, {FailureReason::UnexpectedResponse, ""});
          return;
       }
       publishList(std::move(pokemonList));
       cache::writeFile(kListCachePath, response.body);
       currentJson = std::move(response.body);
    }
-   finishLoading(CatalogStatus::UpToDate, "");
+   finishLoading(CatalogStatus::UpToDate);
 }
 
 void PokemonCatalog::publishList(std::vector<PokemonSummary> pokemonList)
@@ -88,11 +89,11 @@ void PokemonCatalog::publishList(std::vector<PokemonSummary> pokemonList)
    newList = std::move(pokemonList);
 }
 
-void PokemonCatalog::finishLoading(CatalogStatus finalStatus, const std::string &message)
+void PokemonCatalog::finishLoading(CatalogStatus finalStatus, const LoadFailure &failure)
 {
    std::lock_guard<std::mutex> lock(mutex);
    currentStatus = finalStatus;
-   currentErrorMessage = message;
+   currentFailure = failure;
 }
 
 } // namespace api

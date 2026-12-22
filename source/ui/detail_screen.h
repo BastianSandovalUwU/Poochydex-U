@@ -9,6 +9,7 @@
 #include "ui/detail_card.h"
 #include "ui/loading_spinner.h"
 #include "ui/pokemon_selection.h"
+#include "ui/settings.h"
 #include "ui/stats_table.h"
 
 namespace ui {
@@ -17,7 +18,8 @@ namespace ui {
 class DetailScreen {
 public:
    DetailScreen(gfx::Renderer &targetRenderer, gfx::TextureLoader &imageLoader,
-                api::DetailLoader &pokemonDetailLoader, PokemonSelection &pokemonSelection);
+                const Settings &userSettings, api::DetailLoader &pokemonDetailLoader,
+                PokemonSelection &pokemonSelection);
 
    // Shows the selected Pokemon.
    void open();
@@ -36,6 +38,7 @@ private:
 
    gfx::Renderer &renderer;
    gfx::TextureLoader &textureLoader;
+   const Settings &settings;
    api::DetailLoader &detailLoader;
    PokemonSelection &selection;
    DetailCard detailCard;

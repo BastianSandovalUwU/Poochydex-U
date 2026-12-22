@@ -5,13 +5,11 @@
 #include <string>
 #include <vector>
 
+#include "localization/language.h"
+
 namespace api {
 
-// Both languages are kept, so that changing the language does not need the network.
-struct LocalizedText {
-   std::string english;
-   std::string spanish;
-};
+using localization::LocalizedText;
 
 struct PokemonAbility {
    // Name used by PokeAPI in its URLs, like "solar-power".

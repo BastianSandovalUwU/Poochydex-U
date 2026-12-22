@@ -4,6 +4,7 @@
 #include "api/poochydex_api.h"
 #include "gfx/renderer.h"
 #include "gfx/texture_loader.h"
+#include "localization/language.h"
 #include "ui/type_badges.h"
 
 namespace ui {
@@ -17,8 +18,8 @@ public:
    DetailCard(gfx::Renderer &targetRenderer, gfx::TextureLoader &imageLoader);
 
    // The detail is null while it loads.
-   void draw(const api::PokemonSummary &pokemon, const api::PokemonDetail *detail, bool isShiny,
-             float left, float top);
+   void draw(const api::PokemonSummary &pokemon, const api::PokemonDetail *detail,
+             localization::Language language, bool isShiny, float left, float top);
 
 private:
    void drawTitle(const std::string &title, float left, float top);

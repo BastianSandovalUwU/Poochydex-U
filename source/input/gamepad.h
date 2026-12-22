@@ -16,6 +16,7 @@ enum class Action {
    Open,
    Back,
    ToggleShiny,
+   ToggleLanguage,
    Retry,
    Count,
 };

@@ -5,6 +5,7 @@
 #include <thread>
 #include <vector>
 
+#include "api/load_failure.h"
 #include "api/poochydex_api.h"
 
 namespace api {
@@ -28,7 +29,9 @@ public:
    void startLoading();
 
    CatalogStatus status() const;
-   std::string errorMessage() const;
+
+   // Only has a meaning while the status is Failed.
+   LoadFailure failure() const;
 
    // Returns false, leaving the list untouched, when nothing new arrived since the last call.
    bool takeNewList(std::vector<PokemonSummary> &pokemonList);
@@ -36,14 +39,14 @@ public:
 private:
    void load();
    void publishList(std::vector<PokemonSummary> pokemonList);
-   void finishLoading(CatalogStatus finalStatus, const std::string &message);
+   void finishLoading(CatalogStatus finalStatus, const LoadFailure &failure = {});
 
    std::thread worker;
    std::string currentJson;
 
    mutable std::mutex mutex;
    CatalogStatus currentStatus = CatalogStatus::Failed;
-   std::string currentErrorMessage;
+   LoadFailure currentFailure;
    std::vector<PokemonSummary> newList;
 };
 

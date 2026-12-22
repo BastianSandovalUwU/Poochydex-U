@@ -12,7 +12,7 @@ constexpr const char *kAbilityFolder = "abilities";
 
 void initialize();
 
-// Both block on the SD card: call only from a worker thread, never from the main loop.
+// Both block on the SD card: never call them from the main loop.
 bool readFile(const std::string &relativePath, std::string &contents);
 bool writeFile(const std::string &relativePath, const std::string &contents);
 

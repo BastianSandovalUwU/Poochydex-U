@@ -1,0 +1,44 @@
+#pragma once
+
+#include "localization/language.h"
+
+// Everything the app writes on the screen, in both languages. The words are the ones of the web
+// app. Each list of controls names the language that its button changes to. The names of Pokemon,
+// types and games are in names.cpp, and the rest of the data comes translated from PokeAPI.
+namespace texts {
+
+using localization::Text;
+
+constexpr Text kListTitle = {"Pokémon List", "Listado de Pokémon"};
+constexpr Text kListControls = {
+   "A: Open     D-Pad: Move     L / R: Page     +: Español     HOME: Exit",
+   "A: Abrir     Cruceta: Mover     L / R: Página     +: English     HOME: Salir"};
+constexpr Text kLoadingList = {"Loading...", "Cargando..."};
+constexpr Text kUpdatingList = {"Updating...", "Actualizando..."};
+constexpr Text kSavedList = {"Showing the saved list - Press Y to update",
+                             "Mostrando la lista guardada - Pulsa Y para actualizar"};
+
+constexpr Text kDetailControls = {
+   "ZL / ZR: Previous / Next     X: Shiny     +: Español     B: Back     HOME: Exit",
+   "ZL / ZR: Anterior / Siguiente     X: Shiny     +: English     B: Volver     HOME: Salir"};
+constexpr Text kShiny = {"Shiny", "Shiny"};
+constexpr Text kLoadingShiny = {"Loading shiny...", "Cargando shiny..."};
+constexpr Text kShinyNotAvailable = {"Shiny not available", "Shiny no disponible"};
+constexpr Text kHeight = {"Height", "Altura"};
+constexpr Text kWeight = {"Weight", "Peso"};
+constexpr Text kAbility = {"Ability", "Habilidad"};
+constexpr Text kHiddenAbility = {"Hidden ability", "Habilidad oculta"};
+constexpr Text kPokedexEntry = {"Pokédex entry", "Descripción Pokédex"};
+
+constexpr Text kStatNames[] = {{"HP", "PS"},            {"Attack", "Ataque"},
+                               {"Defense", "Defensa"},  {"Sp. Atk", "At. esp"},
+                               {"Sp. Def", "Def. esp"}, {"Speed", "Velocidad"}};
+constexpr Text kStatTotal = {"Total", "Total"};
+
+constexpr Text kNoConnection = {"No internet connection", "Sin conexión a internet"};
+constexpr Text kRequestFailed = {"The download failed", "La descarga falló"};
+constexpr Text kUnexpectedResponse = {"The server sent an unexpected response",
+                                      "El servidor envió una respuesta inesperada"};
+constexpr Text kRetry = {"Press Y to try again", "Pulsa Y para reintentar"};
+
+} // namespace texts

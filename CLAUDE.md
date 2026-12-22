@@ -22,7 +22,9 @@ Native Wii U port of the Poochydex web app (Angular). C++17 homebrew built with 
 
 ## Code rules
 
-- **Everything in English:** identifiers, comments, on-screen text, error messages, and `CMakeLists.txt` comments.
+- **Everything in English:** identifiers, comments, file names, and `CMakeLists.txt` comments. The only exception is the Spanish half of the on-screen texts.
+- **On-screen text always goes in both languages** and lives in `source/localization/`: `texts.h` has what the app says and `names.cpp` the official names. Never write it in the code that draws it. Use the words of the web app or the official names of the games. The screens ask `ui::Settings` for the language on every frame, so a change is seen at once.
+- **Loaders report the reason of a failure** (`api::LoadFailure`), never a sentence: `ui/failure_message` explains it in the language of the user. Only technical details, like the messages of curl, stay in English.
 - **Descriptive names.** Single letters and cryptic abbreviations are not allowed as names for variables, parameters, or loop indices (`i`, `j`, `n`, `p`, `res`, `buf`, `err`). Use `pokemonIndex`, `response`, `parseError`, etc.
 - **No unnecessary comments.** Code should explain itself through good names and short functions. Only comment the *why* of something non-obvious: library workarounds, hardware or API quirks. No comments that restate the code, and no commented-out code.
 - Conventions:
@@ -41,6 +43,7 @@ Native Wii U port of the Poochydex web app (Angular). C++17 homebrew built with 
 - Only the main thread may use `gfx::Renderer` and create textures. Skip frames while `isVisible()` is false: SDL discards texture uploads while the HOME menu is open.
 - On-screen text is UTF-8 and is drawn with `Renderer::drawText`. The WHB console only shows startup errors, in plain ASCII.
 - HTTPS: root certificates (`data/cacert.pem`, Mozilla bundle) are embedded in the executable. **Do not remove** `CURLOPT_CAPATH = nullptr` in `source/net/http.cpp`: devkitPro's libcurl defaults to a system folder the app cannot read, which fails with `CURLE_SSL_CACERT_BADFILE` (77).
+- Compressed responses: only gzip (`CURLOPT_ACCEPT_ENCODING` in `source/net/http.cpp`). **Do not ask for Brotli:** Cemu's recompiler breaks devkitPro's decoder, and correct responses fail now and then with `CURLE_BAD_CONTENT_ENCODING` (61). It stays linked only because libcurl needs it.
 - `libcurl.pc` does not declare brotli and `SDL2_ttf.pc` does not declare HarfBuzz: both are linked separately in `CMakeLists.txt`.
 - `network::connect()` can block for several seconds: call it only at startup and when the user asks to try again. Everywhere else use `network::waitForConnection()` or `isConnected()`.
 - On exit: call `http::requestAbort()` and `join()` worker threads before releasing resources.
@@ -56,6 +59,7 @@ source/
   api/pokeapi.{h,cpp}         PokéAPI URLs and parsing of its responses
   api/pokemon_detail.{h,cpp}  PokemonDetail and its format on the SD card
   api/detail_loader.{h,cpp}   loads the details: one thread for the SD card, another for PokéAPI
+  api/load_failure.h          why something could not be loaded
   api/json.{h,cpp}            helpers over jansson
   cache/sd_cache.{h,cpp}      files under fs:/vol/external01/poochydex/
   gfx/renderer.{h,cpp}        SDL window, system font, cached text, drawing
@@ -63,14 +67,19 @@ source/
   gfx/shapes.{h,cpp}          rounded rectangles painted into textures
   gfx/pointers.h              unique_ptr for SDL surfaces and textures
   input/gamepad.{h,cpp}       GamePad buttons as actions, with repeat
+  localization/language.h     the languages and the texts that exist in both
+  localization/texts.h        everything the app says, in both languages
+  localization/names.{h,cpp}  official names of Pokémon, games, and types
   net/http.{h,cpp}            curl wrapper: GET into memory, User-Agent, certificates, cancellation
   net/network.{h,cpp}         internet connection (nn::ac)
   platform/worker_thread.{h,cpp} priority of the worker threads
   ui/app.{h,cpp}              has the screens and decides which one is open
   ui/pokemon_selection.{h,cpp} the list and the selected Pokémon, shared by the screens
+  ui/settings.{h,cpp}         the choices of the user, saved on the SD card
   ui/list_screen.{h,cpp}      the list; each card is a ui/pokemon_card
   ui/detail_screen.{h,cpp}    the detail; its parts are ui/detail_card and ui/stats_table
-  ui/                         shared parts: bars, Poké Ball card, type badges, spinner, labels, theme
+  ui/                         shared parts: bars, Poké Ball card, type badges, spinner, labels,
+                              failure message, theme
 data/cacert.pem       embedded root certificates (refresh from https://curl.se/ca/cacert.pem)
 ```
 
@@ -87,5 +96,5 @@ Summary only; details in [PLAN.md](PLAN.md).
 - [x] **Phase 0**: HTTPS + JSON in a console against all three hosts.
 - [x] **Phase 1**: SDL2 list (grid, icons loaded in the background, cache in `fs:/vol/external01/poochydex/`). Checked in Cemu; real hardware pending.
 - [x] **Phase 2**: detail screen (Home model, shiny, types, abilities, stats, Pokédex entry). Checked in Cemu; real hardware pending.
-- [ ] **Phase 3**: filters, es/en language toggle, touchscreen, dual screen, evolution chain.
+- [ ] **Phase 3**: filters, es/en language toggle, touchscreen, dual screen, evolution chain. The language toggle is done and checked in Cemu.
 - Out of scope for now: moves, locations, cries, camera, login, hunts, music, profile.

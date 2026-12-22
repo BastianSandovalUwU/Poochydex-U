@@ -1,6 +1,8 @@
 #include "detail_screen.h"
 
-#include "ui/pokemon_labels.h"
+#include "localization/names.h"
+#include "localization/texts.h"
+#include "ui/failure_message.h"
 #include "ui/screen_bars.h"
 #include "ui/theme.h"
 
@@ -37,24 +39,25 @@ constexpr float kEntryTextHeight = kEntryHeight - kEntryTextTop - kPanelLabelTop
 constexpr float kGenusGap = 20;
 // Puts the genus on the same baseline as the name, which has a bigger font.
 constexpr float kGenusDrop = 4;
-constexpr float kMessageLineHeight = 40;
 // The next one first, because it is the most likely to be opened.
 constexpr int kPreloadedNeighbors[] = {1, -1};
 // Saved details take a few milliseconds: the spinner would only be a flash.
 constexpr uint64_t kSpinnerDelayMilliseconds = 200;
 
-std::string abilityLabel(const api::PokemonAbility &ability)
+std::string abilityLabel(const api::PokemonAbility &ability, localization::Language language)
 {
-   return ability.isHidden ? "Hidden ability" : "Ability " + std::to_string(ability.slot);
+   if (ability.isHidden) return texts::kHiddenAbility.in(language);
+   return texts::kAbility.in(language) + (" " + std::to_string(ability.slot));
 }
 
 } // namespace
 
 DetailScreen::DetailScreen(gfx::Renderer &targetRenderer, gfx::TextureLoader &imageLoader,
-                           api::DetailLoader &pokemonDetailLoader,
+                           const Settings &userSettings, api::DetailLoader &pokemonDetailLoader,
                            PokemonSelection &pokemonSelection)
    : renderer(targetRenderer),
      textureLoader(imageLoader),
+     settings(userSettings),
      detailLoader(pokemonDetailLoader),
      selection(pokemonSelection),
      detailCard(targetRenderer, imageLoader),
@@ -83,7 +86,7 @@ void DetailScreen::update(const input::Gamepad &gamepad)
    if (selection.selected().number != requestedNumber) open();
 
    if (gamepad.isPressed(Action::ToggleShiny)) isShiny = !isShiny;
-   const bool canRetry = !detailLoader.errorMessage(requestedNumber).empty();
+   const bool canRetry = detailLoader.failure(requestedNumber).has_value();
    if (canRetry && gamepad.isPressed(Action::Retry)) {
       requestMilliseconds = SDL_GetTicks64();
       detailLoader.retry();
@@ -115,34 +118,37 @@ void DetailScreen::preloadNeighborModels()
 
 void DetailScreen::draw()
 {
+   const localization::Language language = settings.language();
    const api::PokemonDetail *detail = detailLoader.find(selection.selected().number);
    drawHeader(detail);
-   drawFooterBar(renderer, "ZL / ZR: Previous / Next     X: Shiny     B: Back     HOME: Exit");
-   detailCard.draw(selection.selected(), detail, isShiny, kContentLeft, kContentTop);
+   drawFooterBar(renderer, texts::kDetailControls.in(language));
+   detailCard.draw(selection.selected(), detail, language, isShiny, kContentLeft, kContentTop);
    preloadNeighborModels();
    drawPanels();
    if (!detail) {
       drawPendingState();
       return;
    }
-   statsTable.draw(detail->stats, kStatsArea);
+   statsTable.draw(detail->stats, language, kStatsArea);
    drawAbilities(detail->abilities);
    drawEntry(*detail);
 }
 
 void DetailScreen::drawHeader(const api::PokemonDetail *detail)
 {
+   const localization::Language language = settings.language();
+   const localization::LocalizedText &name = detail ? detail->name : selection.selected().name;
    drawHeaderBar(renderer, selection);
-   const std::string name = detail ? detail->name.english : formatName(selection.selected().name);
    const float nameWidth =
-      renderer.drawText(name, kHeaderContentArea, gfx::FontSize::Large, kTextColor);
+      renderer.drawText(name.in(language), kHeaderContentArea, gfx::FontSize::Large, kTextColor);
    if (!detail) return;
 
    SDL_FRect genusArea = kHeaderContentArea;
    genusArea.x += nameWidth + kGenusGap;
    genusArea.y += kGenusDrop;
    genusArea.w -= nameWidth + kGenusGap;
-   renderer.drawText(detail->genus.english, genusArea, gfx::FontSize::Medium, kSecondaryTextColor);
+   renderer.drawText(detail->genus.in(language), genusArea, gfx::FontSize::Medium,
+                     kSecondaryTextColor);
 }
 
 void DetailScreen::drawPanels()
@@ -154,32 +160,25 @@ void DetailScreen::drawPanels()
 
 void DetailScreen::drawPendingState()
 {
-   const float centerTop = kStatsArea.y + kStatsArea.h / 2;
-   const std::string errorMessage = detailLoader.errorMessage(requestedNumber);
-   if (errorMessage.empty()) {
-      if (SDL_GetTicks64() - requestMilliseconds < kSpinnerDelayMilliseconds) return;
-      loadingSpinner.draw(kStatsArea.x + (kStatsArea.w - LoadingSpinner::kSize) / 2,
-                          centerTop - LoadingSpinner::kSize / 2);
+   const std::optional<api::LoadFailure> failure = detailLoader.failure(requestedNumber);
+   if (failure) {
+      drawFailureMessage(renderer, *failure, settings.language(), kStatsArea);
       return;
    }
-
-   SDL_FRect line = {kStatsArea.x, centerTop - kMessageLineHeight, kStatsArea.w,
-                     kMessageLineHeight};
-   renderer.drawText(errorMessage, line, gfx::FontSize::Medium, kWarningColor,
-                     gfx::TextAlignment::Center);
-   line.y += kMessageLineHeight;
-   renderer.drawText("Press Y to try again", line, gfx::FontSize::Medium, kTextColor,
-                     gfx::TextAlignment::Center);
+   if (SDL_GetTicks64() - requestMilliseconds < kSpinnerDelayMilliseconds) return;
+   loadingSpinner.draw(kStatsArea.x + (kStatsArea.w - LoadingSpinner::kSize) / 2,
+                       kStatsArea.y + (kStatsArea.h - LoadingSpinner::kSize) / 2);
 }
 
 void DetailScreen::drawAbilities(const std::vector<api::PokemonAbility> &abilities)
 {
+   const localization::Language language = settings.language();
    float left = kAbilitiesArea.x + kPanelPadding;
    for (const api::PokemonAbility &ability : abilities) {
-      renderer.drawText(abilityLabel(ability),
+      renderer.drawText(abilityLabel(ability, language),
                         {left, kAbilitiesArea.y + kPanelLabelTop, kAbilityWidth, kPanelLabelHeight},
                         gfx::FontSize::Small, kSecondaryTextColor);
-      renderer.drawText(ability.name.english,
+      renderer.drawText(ability.name.in(language),
                         {left, kAbilitiesArea.y + kAbilityNameTop, kAbilityWidth,
                          kAbilityNameHeight},
                         gfx::FontSize::Medium, kTextColor);
@@ -191,10 +190,12 @@ void DetailScreen::drawEntry(const api::PokemonDetail &detail)
 {
    const float left = kEntryArea.x + kPanelPadding;
    const float width = kEntryArea.w - kPanelPadding * 2;
-   renderer.drawText("Pok\u00e9dex entry  -  " + formatName(detail.entryGame.english),
+   const localization::Language language = settings.language();
+   const std::string game = localization::gameName(detail.entryGame.in(language), language);
+   renderer.drawText(texts::kPokedexEntry.in(language) + ("  -  " + game),
                      {left, kEntryArea.y + kPanelLabelTop, width, kPanelLabelHeight},
                      gfx::FontSize::Small, kSecondaryTextColor);
-   renderer.drawParagraph(detail.entryText.english,
+   renderer.drawParagraph(detail.entryText.in(language),
                           {left, kEntryArea.y + kEntryTextTop, width, kEntryTextHeight},
                           gfx::FontSize::Medium, kTextColor);
 }

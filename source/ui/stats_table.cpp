@@ -1,22 +1,23 @@
 #include "stats_table.h"
 
 #include <algorithm>
+#include <iterator>
 #include <numeric>
 
+#include "localization/texts.h"
 #include "ui/theme.h"
 
 namespace ui {
 
 namespace {
 
-constexpr const char *kStatLabels[api::kStatCount] = {"HP",      "Attack",  "Defense",
-                                                      "Sp. Atk", "Sp. Def", "Speed"};
+static_assert(std::size(texts::kStatNames) == api::kStatCount);
 
 constexpr float kPaddingLeft = 20;
 constexpr float kPaddingTop = 16;
 constexpr float kRowHeight = 37;
-constexpr float kLabelWidth = 100;
-constexpr float kValueWidth = 60;
+constexpr float kLabelWidth = 110;
+constexpr float kValueWidth = 50;
 constexpr int kBarLeft = 200;
 constexpr int kBarWidth = 540;
 constexpr int kBarHeight = 14;
@@ -52,7 +53,8 @@ StatsTable::StatsTable(gfx::Renderer &targetRenderer)
 {
 }
 
-void StatsTable::draw(const std::array<int, api::kStatCount> &stats, const SDL_FRect &area)
+void StatsTable::draw(const std::array<int, api::kStatCount> &stats,
+                      localization::Language language, const SDL_FRect &area)
 {
    const float left = area.x + kPaddingLeft;
    const int barLeft = (int)area.x + kBarLeft;
@@ -61,12 +63,13 @@ void StatsTable::draw(const std::array<int, api::kStatCount> &stats, const SDL_F
    float top = area.y + kPaddingTop;
    for (int statIndex = 0; statIndex < api::kStatCount; ++statIndex) {
       const int stat = stats[statIndex];
-      drawRow(kStatLabels[statIndex], stat, left, top);
+      drawRow(texts::kStatNames[statIndex].in(language), stat, left, top);
       drawBar(barLeft, (int)top + kBarDrop, kBarWidth, kTrackColor);
       drawBar(barLeft, (int)top + kBarDrop, kBarWidth * stat / highestStat, colorOf(stat));
       top += kRowHeight;
    }
-   drawRow("Total", std::accumulate(stats.begin(), stats.end(), 0), left, top);
+   const int total = std::accumulate(stats.begin(), stats.end(), 0);
+   drawRow(texts::kStatTotal.in(language), total, left, top);
 }
 
 void StatsTable::drawRow(const char *label, int value, float left, float top)

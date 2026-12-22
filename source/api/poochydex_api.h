@@ -3,6 +3,8 @@
 #include <string>
 #include <vector>
 
+#include "localization/language.h"
+
 namespace api {
 
 constexpr const char *kPokemonListUrl = "https://poochy-dex-api-node-js.vercel.app/api/pokemon";
@@ -10,7 +12,7 @@ constexpr const char *kPokemonListUrl = "https://poochy-dex-api-node-js.vercel.a
 struct PokemonSummary {
    int number = 0;
    int generationId = 0;
-   std::string name;
+   localization::LocalizedText name;
    std::string type;
    std::string type2;
    std::string iconUrl;

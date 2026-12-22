@@ -23,7 +23,7 @@ constexpr PokeballCard kCard = {{kMargin, kMargin, PokemonCard::kWidth, PokemonC
                                 kCornerRadius, kBandHeight, kButtonOuterRadius,
                                 kButtonInnerRadius};
 
-constexpr int kBadgeWidth = 72;
+constexpr int kBadgeWidth = 74;
 constexpr int kBadgeHeight = 22;
 constexpr float kBadgeRadius = 6;
 constexpr float kBadgeGap = 4;
@@ -70,7 +70,8 @@ PokemonCard::PokemonCard(gfx::Renderer &targetRenderer, gfx::TextureLoader &icon
 {
 }
 
-void PokemonCard::draw(const api::PokemonSummary &pokemon, float left, float top, bool isSelected)
+void PokemonCard::draw(const api::PokemonSummary &pokemon, localization::Language language,
+                       float left, float top, bool isSelected)
 {
    const SDL_FRect textureArea = {left - kMargin, top - kMargin, kTextureWidth, kTextureHeight};
    renderer.drawTexture(isSelected ? selectedBackground.get() : background.get(), textureArea);
@@ -81,10 +82,10 @@ void PokemonCard::draw(const api::PokemonSummary &pokemon, float left, float top
    renderer.drawText("N\u00b0 " + formatNumber(pokemon.number),
                      {textLeft, top + kNumberTop, textWidth, kNumberHeight},
                      gfx::FontSize::Small, gfx::kWhite, gfx::TextAlignment::Center);
-   renderer.drawText(formatName(pokemon.name),
+   renderer.drawText(pokemon.name.in(language),
                      {textLeft, top + kNameTop, textWidth, kNameHeight}, gfx::FontSize::Medium,
                      gfx::kBlack, gfx::TextAlignment::Center);
-   typeBadges.draw(pokemon, left + kWidth / 2.0f, top + kTypesTop);
+   typeBadges.draw(pokemon, language, left + kWidth / 2.0f, top + kTypesTop);
 }
 
 void PokemonCard::drawIcon(const std::string &iconUrl, float left, float top, bool isSelected)

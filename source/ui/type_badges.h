@@ -4,6 +4,7 @@
 
 #include "api/poochydex_api.h"
 #include "gfx/renderer.h"
+#include "localization/language.h"
 
 namespace ui {
 
@@ -21,10 +22,12 @@ public:
    TypeBadges(gfx::Renderer &targetRenderer, const TypeBadgeStyle &badgeStyle);
 
    // Draws one or two labels, centered around that position.
-   void draw(const api::PokemonSummary &pokemon, float centerLeft, float top);
+   void draw(const api::PokemonSummary &pokemon, localization::Language language,
+             float centerLeft, float top);
 
 private:
-   void drawBadge(const std::string &type, float left, float top);
+   void drawBadge(const std::string &type, localization::Language language, float left,
+                  float top);
 
    gfx::Renderer &renderer;
    TypeBadgeStyle style;

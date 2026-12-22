@@ -1,5 +1,7 @@
 #include "type_badges.h"
 
+#include "localization/names.h"
+
 namespace ui {
 
 namespace {
@@ -40,21 +42,24 @@ TypeBadges::TypeBadges(gfx::Renderer &targetRenderer, const TypeBadgeStyle &badg
 {
 }
 
-void TypeBadges::draw(const api::PokemonSummary &pokemon, float centerLeft, float top)
+void TypeBadges::draw(const api::PokemonSummary &pokemon, localization::Language language,
+                      float centerLeft, float top)
 {
    if (pokemon.type2.empty()) {
-      drawBadge(pokemon.type, centerLeft - style.width / 2.0f, top);
+      drawBadge(pokemon.type, language, centerLeft - style.width / 2.0f, top);
       return;
    }
-   drawBadge(pokemon.type, centerLeft - style.gap / 2 - style.width, top);
-   drawBadge(pokemon.type2, centerLeft + style.gap / 2, top);
+   drawBadge(pokemon.type, language, centerLeft - style.gap / 2 - style.width, top);
+   drawBadge(pokemon.type2, language, centerLeft + style.gap / 2, top);
 }
 
-void TypeBadges::drawBadge(const std::string &type, float left, float top)
+void TypeBadges::drawBadge(const std::string &type, localization::Language language, float left,
+                           float top)
 {
    const SDL_FRect area = {left, top, (float)style.width, (float)style.height};
    renderer.drawTexture(background.get(), area, colorOf(type));
-   renderer.drawText(type, area, style.fontSize, gfx::kWhite, gfx::TextAlignment::Center);
+   renderer.drawText(localization::typeName(type, language), area, style.fontSize, gfx::kWhite,
+                     gfx::TextAlignment::Center);
 }
 
 } // namespace ui

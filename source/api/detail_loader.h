@@ -3,11 +3,11 @@
 #include <condition_variable>
 #include <mutex>
 #include <optional>
-#include <string>
 #include <thread>
 #include <unordered_map>
 #include <vector>
 
+#include "api/load_failure.h"
 #include "api/pokemon_detail.h"
 
 namespace http {
@@ -38,7 +38,7 @@ public:
    const PokemonDetail *find(int number) const;
 
    // Empty unless the last attempt to load that Pokemon failed.
-   std::string errorMessage(int number) const;
+   std::optional<LoadFailure> failure(int number) const;
 
 private:
    enum class State {
@@ -51,7 +51,7 @@ private:
    struct Entry {
       State state = State::Unread;
       PokemonDetail detail;
-      std::string errorMessage;
+      std::optional<LoadFailure> failure;
    };
 
    // Each thread works on the requested Pokemon that are in one state.
@@ -63,7 +63,7 @@ private:
    Entry readSaved(int number) const;
    Entry download(http::Client &client, int number);
    bool downloadDetail(http::Client &client, int number, PokemonDetail &detail,
-                       std::string &errorMessage);
+                       std::optional<LoadFailure> &failure);
    bool connect();
    bool isMostUrgent(int number) const;
 
