@@ -124,6 +124,7 @@ assets/
 data/
   cacert.pem          Mozilla root certificates, embedded in the executable
 CMakeLists.txt
+LICENSE                   MIT License, for the code of this project
 THIRD_PARTY_LICENSES.txt  licenses of the libraries inside the app
 ```
 
@@ -133,9 +134,11 @@ THIRD_PARTY_LICENSES.txt  licenses of the libraries inside the app
 - [PokéAPI](https://pokeapi.co/): details for each Pokémon and species, the evolution families, the shiny models from #494 on, and the types and sprites that the Poochydex API lacks for the alternate forms.
 - Root certificates: [Mozilla bundle published by curl](https://curl.se/docs/caextract.html).
 
-## Licenses of the libraries
+## License
 
-The app includes other people's software, like curl, SDL, and FreeType. Their licenses are in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt), which is also published with each release.
+The code of this project is under the [MIT License](LICENSE). It does not cover the Pokémon names, characters, and images, including the icon of the app, which belong to their owners.
+
+The app also includes other people's software, like curl, SDL, and FreeType. Their licenses are in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt), which is also published with each release.
 
 ## Disclaimer
 

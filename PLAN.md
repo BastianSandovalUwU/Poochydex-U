@@ -457,6 +457,8 @@ Prepared on 2026-12-22, not published yet: version 0.1.0, as a pre-release until
 - The published versions keep using the Poochydex API: its current fields cannot be removed or renamed.
 - The license file was made from the texts that devkitPro installs with each library, plus the ones of the code inside SDL and SDL_image, wut, and Newlib. libjpeg-turbo is not in it because the app does not link it.
 
+The code of the project is under the MIT License (`LICENSE`), chosen on 2026-12-22. It does not cover the Pokémon names and images, including the icon.
+
 ### Later: what the web app has and this one does not
 
 Easier, because almost everything comes in responses that the app already downloads. The details saved on the SD card do not have it, so they would have to be downloaded again:
@@ -481,5 +483,4 @@ Still out of scope: camera scan, login, hunts, music, profile, and CRUD screens.
 
 ## 10. Open questions
 
-- License for the repository's own code (not chosen yet). The ones of the libraries are in `THIRD_PARTY_LICENSES.txt`.
 - Whether to move the heavy PokéAPI aggregation (moves, abilities) into the Poochydex API to reduce requests from the console.
