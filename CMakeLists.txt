@@ -9,6 +9,7 @@ wut_create_rpx(${PROJECT_NAME})
 wut_create_wuhb(${PROJECT_NAME}
 	NAME      "Poochydex U"
 	SHORTNAME "Poochydex U"
+	ICON      assets/icon.png
 )
 dkp_target_generate_symbol_list(${PROJECT_NAME})
 

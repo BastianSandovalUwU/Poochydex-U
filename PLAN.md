@@ -444,6 +444,9 @@ Each phase has its own list under "Still to check on real hardware". The most im
 - [ ] The Wiimote, the Nunchuk, the Classic Controller, and the Pro Controller connect, their sticks move to the right side, and their HOME button opens the menu.
 - [ ] How long the first opening takes, and what happens without a network.
 
+The icon of the Wii U Menu was added on 2026-12-22 (`assets/icon.png`): the one of the web app, over the color of the panels.
+- [ ] Splash screens: `TVSPLASH` (1280x720) and `DRCSPLASH` (854x480) in `wut_create_wuhb`.
+
 ### Later: what the web app has and this one does not
 
 Easier, because almost everything comes in responses that the app already downloads. The details saved on the SD card do not have it, so they would have to be downloaded again:

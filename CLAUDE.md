@@ -102,6 +102,7 @@ source/
   ui/touch_buttons.{h,cpp}    the controls written on the screen, which can be touched
   ui/                         shared parts: bars, Poké Ball card, type badges, spinner, labels,
                               failure message, colors of the forms, theme
+assets/icon.png       icon of the Wii U Menu (128x128, without transparency)
 data/cacert.pem       embedded root certificates (refresh from https://curl.se/ca/cacert.pem)
 ```
 
