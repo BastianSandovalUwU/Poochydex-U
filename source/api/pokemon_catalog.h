@@ -1,12 +1,17 @@
 #pragma once
 
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
 
 #include "api/load_failure.h"
 #include "api/poochydex_api.h"
+
+namespace http {
+class Client;
+}
 
 namespace api {
 
@@ -16,8 +21,8 @@ enum class CatalogStatus {
    Failed,
 };
 
-// Loads the Pokemon list on a worker thread: first the copy saved on the SD card, so it shows up
-// right away, and then the current one from the API.
+// Loads all the Pokemon, and then their alternate forms, on a worker thread: first the copies
+// saved on the SD card, so they show up right away, and then the current ones from the API.
 class PokemonCatalog {
 public:
    PokemonCatalog() = default;
@@ -33,17 +38,26 @@ public:
    // Only has a meaning while the status is Failed.
    LoadFailure failure() const;
 
-   // Returns false, leaving the list untouched, when nothing new arrived since the last call.
+   // Returns false, leaving the list untouched, when nothing new arrived since the last call. The
+   // list is sorted by number, with the forms after their species.
    bool takeNewList(std::vector<PokemonSummary> &pokemonList);
 
 private:
    void load();
-   void publishList(std::vector<PokemonSummary> pokemonList);
-   void finishLoading(CatalogStatus finalStatus, const LoadFailure &failure = {});
+   void readSavedCopies();
+   std::optional<LoadFailure> updateSpecies(http::Client &client);
+   std::optional<LoadFailure> updateForms(http::Client &client);
+   void publishList();
+   void finishLoading(const std::optional<LoadFailure> &failure);
 
    std::thread worker;
-   std::string currentJson;
 
+   // Only used by the worker.
+   std::string speciesJson;
+   std::string formsJson;
+   std::vector<PokemonSummary> speciesList;
+
+   // Shared with the worker and protected by the mutex.
    mutable std::mutex mutex;
    CatalogStatus currentStatus = CatalogStatus::Failed;
    LoadFailure currentFailure;

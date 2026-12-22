@@ -1,6 +1,8 @@
 #include "pokemon_card.h"
 
 #include "gfx/shapes.h"
+#include "localization/texts.h"
+#include "ui/form_colors.h"
 #include "ui/pokeball_card.h"
 #include "ui/pokemon_labels.h"
 #include "ui/theme.h"
@@ -29,6 +31,12 @@ constexpr float kBadgeRadius = 6;
 constexpr float kBadgeGap = 4;
 constexpr TypeBadgeStyle kBadgeStyle = {kBadgeWidth, kBadgeHeight, kBadgeRadius, kBadgeGap,
                                         gfx::FontSize::Tiny};
+
+constexpr int kFormLabelWidth = 100;
+constexpr int kFormLabelHeight = 18;
+constexpr float kFormLabelTop = 30;
+// Some of the colors of the labels are close to the red of the card.
+constexpr int kFormLabelBorder = 2;
 
 constexpr float kTextPadding = 6;
 constexpr float kNumberTop = 5;
@@ -66,7 +74,12 @@ PokemonCard::PokemonCard(gfx::Renderer &targetRenderer, gfx::TextureLoader &icon
      textureLoader(iconLoader),
      typeBadges(targetRenderer, kBadgeStyle),
      background(targetRenderer.createTexture(paintBackground(false).get())),
-     selectedBackground(targetRenderer.createTexture(paintBackground(true).get()))
+     selectedBackground(targetRenderer.createTexture(paintBackground(true).get())),
+     formLabelBackground(targetRenderer.createRoundedRect(kFormLabelWidth, kFormLabelHeight,
+                                                          kFormLabelHeight / 2.0f)),
+     formLabelOutline(targetRenderer.createRoundedRect(
+        kFormLabelWidth + kFormLabelBorder * 2, kFormLabelHeight + kFormLabelBorder * 2,
+        kFormLabelHeight / 2.0f + kFormLabelBorder))
 {
 }
 
@@ -76,6 +89,7 @@ void PokemonCard::draw(const api::PokemonSummary &pokemon, localization::Languag
    const SDL_FRect textureArea = {left - kMargin, top - kMargin, kTextureWidth, kTextureHeight};
    renderer.drawTexture(isSelected ? selectedBackground.get() : background.get(), textureArea);
    drawIcon(pokemon.iconUrl, left, top, isSelected);
+   if (pokemon.formGroup) drawFormLabel(*pokemon.formGroup, language, left, top);
 
    const float textLeft = left + kTextPadding;
    const float textWidth = kWidth - kTextPadding * 2;
@@ -93,6 +107,21 @@ void PokemonCard::drawIcon(const std::string &iconUrl, float left, float top, bo
    const float size = isSelected ? kSelectedIconSize : kIconSize;
    const SDL_FRect area = {left + (kWidth - size) / 2, top + kIconCenterTop - size / 2, size, size};
    renderer.drawTexture(textureLoader.find(iconUrl), area);
+}
+
+void PokemonCard::drawFormLabel(api::FormGroup group, localization::Language language, float left,
+                                float top)
+{
+   const int groupIndex = static_cast<int>(group);
+   const LabelColors &colors = kFormColors[groupIndex];
+   const SDL_FRect area = {left + (kWidth - kFormLabelWidth) / 2.0f, top + kFormLabelTop,
+                           kFormLabelWidth, kFormLabelHeight};
+   const SDL_FRect outlineArea = {area.x - kFormLabelBorder, area.y - kFormLabelBorder,
+                                  area.w + kFormLabelBorder * 2, area.h + kFormLabelBorder * 2};
+   renderer.drawTexture(formLabelOutline.get(), outlineArea);
+   renderer.drawTexture(formLabelBackground.get(), area, colors.background);
+   renderer.drawText(texts::kFormLabels[groupIndex].in(language), area, gfx::FontSize::Tiny,
+                     colors.text, gfx::TextAlignment::Center);
 }
 
 } // namespace ui

@@ -10,6 +10,16 @@ namespace localization {
 // "great-tusk" -> "Great Tusk" and "Colmilargo"
 LocalizedText pokemonName(const std::string &identifier);
 
+struct FormName {
+   // For the places that already say which kind of form it is: "Charizard X"
+   LocalizedText shortName;
+   // "Mega Charizard X" and "Mega-Charizard X"
+   LocalizedText fullName;
+};
+
+// The identifier of an alternate form, like "charizard-mega-x", and the name of its species.
+FormName formName(const std::string &identifier, const LocalizedText &speciesName);
+
 // "legends-za" -> "Legends: Z-A" or "Leyendas: Z-A"
 std::string gameName(const std::string &identifier, Language language);
 

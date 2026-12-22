@@ -55,6 +55,7 @@ target_sources(${PROJECT_NAME} PRIVATE
 	source/main.cpp
 	source/api/detail_loader.cpp
 	source/api/json.cpp
+	source/api/known_forms.cpp
 	source/api/pokeapi.cpp
 	source/api/pokemon_catalog.cpp
 	source/api/pokemon_detail.cpp
@@ -72,10 +73,12 @@ target_sources(${PROJECT_NAME} PRIVATE
 	source/ui/detail_card.cpp
 	source/ui/detail_screen.cpp
 	source/ui/failure_message.cpp
+	source/ui/filter_panel.cpp
 	source/ui/list_screen.cpp
 	source/ui/loading_spinner.cpp
 	source/ui/pokeball_card.cpp
 	source/ui/pokemon_card.cpp
+	source/ui/pokemon_filter.cpp
 	source/ui/pokemon_labels.cpp
 	source/ui/pokemon_selection.cpp
 	source/ui/screen_bars.cpp

@@ -40,6 +40,7 @@ private:
    void requestIcons(int row);
    void drawScrollBar();
    void drawHeader();
+   float drawStatus();
    void drawFooter();
 
    gfx::Renderer &renderer;

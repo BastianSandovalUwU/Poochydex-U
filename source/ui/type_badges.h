@@ -21,7 +21,7 @@ class TypeBadges {
 public:
    TypeBadges(gfx::Renderer &targetRenderer, const TypeBadgeStyle &badgeStyle);
 
-   // Draws one or two labels, centered around that position.
+   // Draws one or two labels, centered around that position. Nothing when the types are unknown.
    void draw(const api::PokemonSummary &pokemon, localization::Language language,
              float centerLeft, float top);
 

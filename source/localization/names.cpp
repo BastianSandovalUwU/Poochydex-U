@@ -92,6 +92,44 @@ constexpr PokemonName kSpanishNames[] = {
    {"iron-crown", "Ferrotesta"},
 };
 
+// What the forms add to the name of their species.
+struct FormNamePattern {
+   const char *identifierPart;
+   Text textBefore;
+   Text textAfter;
+};
+
+constexpr FormNamePattern kFormNamePatterns[] = {
+   {"-alola", {"Alolan ", ""}, {"", " de Alola"}},
+   {"-galar", {"Galarian ", ""}, {"", " de Galar"}},
+   {"-paldea", {"Paldean ", ""}, {"", " de Paldea"}},
+   {"-hisui", {"Hisuian ", ""}, {"", " de Hisui"}},
+   {"-gmax", {"Gigantamax ", ""}, {"", " Gigamax"}},
+   {"-mega", {"Mega ", "Mega-"}, {"", ""}},
+};
+
+struct SpecialFormName {
+   const char *identifier;
+   Text name;
+};
+
+// The species that have several forms of the same kind.
+constexpr SpecialFormName kSpecialFormNames[] = {
+   {"tauros-paldea-combat-breed",
+    {"Paldean Tauros (Combat Breed)", "Tauros de Paldea (Variedad Combatiente)"}},
+   {"tauros-paldea-blaze-breed",
+    {"Paldean Tauros (Blaze Breed)", "Tauros de Paldea (Variedad Ardiente)"}},
+   {"tauros-paldea-aqua-breed",
+    {"Paldean Tauros (Aqua Breed)", "Tauros de Paldea (Variedad Acuática)"}},
+   {"toxtricity-amped-gmax", {"Gigantamax Amped Toxtricity", "Toxtricity Forma Aguda Gigamax"}},
+   {"toxtricity-low-key-gmax",
+    {"Gigantamax Low Key Toxtricity", "Toxtricity Forma Grave Gigamax"}},
+   {"urshifu-single-strike-gmax",
+    {"Gigantamax Single Strike Urshifu", "Urshifu Estilo Brusco Gigamax"}},
+   {"urshifu-rapid-strike-gmax",
+    {"Gigantamax Rapid Strike Urshifu", "Urshifu Estilo Fluido Gigamax"}},
+};
+
 struct GameName {
    const char *identifier;
    Text name;
@@ -142,6 +180,14 @@ std::string capitalizeWords(std::string identifier)
    return identifier;
 }
 
+// "charizard-mega-x" -> " X", for the species with several Mega Evolutions.
+std::string finalLetter(const std::string &identifier)
+{
+   const size_t lastDash = identifier.rfind('-');
+   const bool endsWithLetter = lastDash != std::string::npos && lastDash + 2 == identifier.size();
+   return endsWithLetter ? capitalizeWords(identifier.substr(lastDash)) : "";
+}
+
 } // namespace
 
 LocalizedText pokemonName(const std::string &identifier)
@@ -150,6 +196,24 @@ LocalizedText pokemonName(const std::string &identifier)
    const std::string englishName = officialName ? officialName : capitalizeWords(identifier);
    const char *spanishName = findName(kSpanishNames, identifier);
    return {englishName, spanishName ? spanishName : englishName};
+}
+
+FormName formName(const std::string &identifier, const LocalizedText &speciesName)
+{
+   const std::string letter = finalLetter(identifier);
+   const LocalizedText shortName = {speciesName.english + letter, speciesName.spanish + letter};
+   for (const SpecialFormName &entry : kSpecialFormNames) {
+      if (identifier == entry.identifier) {
+         return {shortName, {entry.name.english, entry.name.spanish}};
+      }
+   }
+   for (const FormNamePattern &pattern : kFormNamePatterns) {
+      if (identifier.find(pattern.identifierPart) == std::string::npos) continue;
+      return {shortName,
+              {pattern.textBefore.english + shortName.english + pattern.textAfter.english,
+               pattern.textBefore.spanish + shortName.spanish + pattern.textAfter.spanish}};
+   }
+   return {shortName, shortName};
 }
 
 std::string gameName(const std::string &identifier, Language language)

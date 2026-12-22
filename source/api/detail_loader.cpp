@@ -1,6 +1,6 @@
 #include "detail_loader.h"
 
-#include <cstdio>
+#include <algorithm>
 #include <utility>
 
 #include "api/pokeapi.h"
@@ -13,13 +13,14 @@ namespace api {
 
 namespace {
 
-constexpr int kFileNameSize = 16;
+constexpr size_t kMinimumDigits = 4;
 
-std::string detailCachePath(int number)
+// "25" -> "pokemon/0025.json"
+std::string detailCachePath(const std::string &pokeApiName)
 {
-   char fileName[kFileNameSize];
-   std::snprintf(fileName, sizeof(fileName), "%04d.json", number);
-   return std::string(cache::kPokemonFolder) + "/" + fileName;
+   const size_t missingDigits = kMinimumDigits - std::min(pokeApiName.size(), kMinimumDigits);
+   return std::string(cache::kPokemonFolder) + "/" + std::string(missingDigits, '0') +
+          pokeApiName + ".json";
 }
 
 std::string abilityCachePath(const std::string &identifier)
@@ -82,11 +83,11 @@ DetailLoader::~DetailLoader()
    downloader.join();
 }
 
-void DetailLoader::request(std::vector<int> numbers)
+void DetailLoader::request(std::vector<std::string> pokeApiNames)
 {
    {
       std::lock_guard<std::mutex> lock(mutex);
-      requestedNumbers = std::move(numbers);
+      requestedNames = std::move(pokeApiNames);
       forgetFailures();
    }
    workAvailable.notify_all();
@@ -102,17 +103,17 @@ void DetailLoader::retry()
    workAvailable.notify_all();
 }
 
-const PokemonDetail *DetailLoader::find(int number) const
+const PokemonDetail *DetailLoader::find(const std::string &pokeApiName) const
 {
    std::lock_guard<std::mutex> lock(mutex);
-   return stateOf(number) == State::Ready ? &entries.at(number).detail : nullptr;
+   return stateOf(pokeApiName) == State::Ready ? &entries.at(pokeApiName).detail : nullptr;
 }
 
-std::optional<LoadFailure> DetailLoader::failure(int number) const
+std::optional<LoadFailure> DetailLoader::failure(const std::string &pokeApiName) const
 {
    std::lock_guard<std::mutex> lock(mutex);
-   if (stateOf(number) != State::Failed) return std::nullopt;
-   return entries.at(number).failure;
+   if (stateOf(pokeApiName) != State::Failed) return std::nullopt;
+   return entries.at(pokeApiName).failure;
 }
 
 void DetailLoader::runWorker(State pendingState)
@@ -122,54 +123,54 @@ void DetailLoader::runWorker(State pendingState)
 
    std::unique_lock<std::mutex> lock(mutex);
    while (true) {
-      workAvailable.wait(lock, [&] { return isStopping || nextNumber(pendingState); });
+      workAvailable.wait(lock, [&] { return isStopping || nextName(pendingState); });
       if (isStopping) return;
 
-      const int number = *nextNumber(pendingState);
+      const std::string pokeApiName = *nextName(pendingState);
       lock.unlock();
       Entry entry =
-         pendingState == State::Unread ? readSaved(number) : download(client, number);
+         pendingState == State::Unread ? readSaved(pokeApiName) : download(client, pokeApiName);
       lock.lock();
-      entries[number] = std::move(entry);
+      entries[pokeApiName] = std::move(entry);
       workAvailable.notify_all();
    }
 }
 
-std::optional<int> DetailLoader::nextNumber(State state) const
+std::optional<std::string> DetailLoader::nextName(State state) const
 {
-   for (int number : requestedNumbers) {
-      if (stateOf(number) == state) return number;
+   for (const std::string &pokeApiName : requestedNames) {
+      if (stateOf(pokeApiName) == state) return pokeApiName;
    }
    return std::nullopt;
 }
 
-DetailLoader::State DetailLoader::stateOf(int number) const
+DetailLoader::State DetailLoader::stateOf(const std::string &pokeApiName) const
 {
-   const auto entry = entries.find(number);
+   const auto entry = entries.find(pokeApiName);
    return entry == entries.end() ? State::Unread : entry->second.state;
 }
 
 void DetailLoader::forgetFailures()
 {
-   for (int number : requestedNumbers) {
-      if (stateOf(number) == State::Failed) entries.at(number).state = State::Unsaved;
+   for (const std::string &pokeApiName : requestedNames) {
+      if (stateOf(pokeApiName) == State::Failed) entries.at(pokeApiName).state = State::Unsaved;
    }
 }
 
-DetailLoader::Entry DetailLoader::readSaved(int number) const
+DetailLoader::Entry DetailLoader::readSaved(const std::string &pokeApiName) const
 {
    std::string savedJson;
-   if (!cache::readFile(detailCachePath(number), savedJson)) return {State::Unsaved, {}, {}};
+   if (!cache::readFile(detailCachePath(pokeApiName), savedJson)) return {State::Unsaved, {}, {}};
    std::optional<PokemonDetail> detail = parseSavedDetail(savedJson);
    if (!detail) return {State::Unsaved, {}, {}};
    return {State::Ready, std::move(*detail), {}};
 }
 
-DetailLoader::Entry DetailLoader::download(http::Client &client, int number)
+DetailLoader::Entry DetailLoader::download(http::Client &client, const std::string &pokeApiName)
 {
    Entry entry;
-   if (downloadDetail(client, number, entry.detail, entry.failure)) {
-      cache::writeFile(detailCachePath(number), serializeDetail(entry.detail));
+   if (downloadDetail(client, pokeApiName, entry.detail, entry.failure)) {
+      cache::writeFile(detailCachePath(pokeApiName), serializeDetail(entry.detail));
       entry.state = State::Ready;
    } else {
       entry.state = entry.failure ? State::Failed : State::Unsaved;
@@ -178,26 +179,30 @@ DetailLoader::Entry DetailLoader::download(http::Client &client, int number)
 }
 
 // When it returns false without a failure, it stopped because another Pokemon is more urgent.
-bool DetailLoader::downloadDetail(http::Client &client, int number, PokemonDetail &detail,
-                                  std::optional<LoadFailure> &failure)
+bool DetailLoader::downloadDetail(http::Client &client, const std::string &pokeApiName,
+                                  PokemonDetail &detail, std::optional<LoadFailure> &failure)
 {
    if (!connect()) {
       failure = LoadFailure{FailureReason::NoConnection, ""};
       return false;
    }
 
-   std::string pokemonBody;
-   std::string speciesBody;
-   if (!isMostUrgent(number)) return false;
-   if (!fetch(client, pokemonUrl(number), pokemonBody, failure)) return false;
-   if (!isMostUrgent(number)) return false;
-   if (!fetch(client, speciesUrl(number), speciesBody, failure)) return false;
-   if (!readPokemon(std::move(pokemonBody), detail) || !readSpecies(speciesBody, detail)) {
+   std::string responseBody;
+   std::string speciesUrl;
+   if (!isMostUrgent(pokeApiName)) return false;
+   if (!fetch(client, pokemonUrl(pokeApiName), responseBody, failure)) return false;
+   if (!readPokemon(std::move(responseBody), detail, speciesUrl)) {
+      failure = LoadFailure{FailureReason::UnexpectedResponse, ""};
+      return false;
+   }
+   if (!isMostUrgent(pokeApiName)) return false;
+   if (!fetch(client, speciesUrl, responseBody, failure)) return false;
+   if (!readSpecies(responseBody, detail)) {
       failure = LoadFailure{FailureReason::UnexpectedResponse, ""};
       return false;
    }
    for (PokemonAbility &ability : detail.abilities) {
-      if (!isMostUrgent(number)) return false;
+      if (!isMostUrgent(pokeApiName)) return false;
       if (!loadAbilityName(client, ability, failure)) return false;
    }
    return true;
@@ -214,10 +219,10 @@ bool DetailLoader::connect()
    return shouldReconnect ? network::connect() : network::waitForConnection();
 }
 
-bool DetailLoader::isMostUrgent(int number) const
+bool DetailLoader::isMostUrgent(const std::string &pokeApiName) const
 {
    std::lock_guard<std::mutex> lock(mutex);
-   return nextNumber(State::Unsaved) == number;
+   return nextName(State::Unsaved) == pokeApiName;
 }
 
 } // namespace api

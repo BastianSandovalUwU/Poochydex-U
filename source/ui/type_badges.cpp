@@ -45,6 +45,7 @@ TypeBadges::TypeBadges(gfx::Renderer &targetRenderer, const TypeBadgeStyle &badg
 void TypeBadges::draw(const api::PokemonSummary &pokemon, localization::Language language,
                       float centerLeft, float top)
 {
+   if (pokemon.type.empty()) return;
    if (pokemon.type2.empty()) {
       drawBadge(pokemon.type, language, centerLeft - style.width / 2.0f, top);
       return;

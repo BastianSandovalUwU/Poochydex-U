@@ -3,6 +3,7 @@
 #include <condition_variable>
 #include <mutex>
 #include <optional>
+#include <string>
 #include <thread>
 #include <unordered_map>
 #include <vector>
@@ -26,19 +27,19 @@ public:
    DetailLoader(const DetailLoader &) = delete;
    DetailLoader &operator=(const DetailLoader &) = delete;
 
-   // Replaces the previous request. The first numbers are the most urgent ones, and the ones that
-   // failed before are tried again.
-   void request(std::vector<int> numbers);
+   // Accepts the pokeApiName of each PokemonSummary. Replaces the previous request. The first ones
+   // are the most urgent, and the ones that failed before are tried again.
+   void request(std::vector<std::string> pokeApiNames);
 
    // Connects to the internet again and repeats the last request.
    void retry();
 
    // Returns nullptr while the detail is not ready. The pointer is valid until the loader is
    // destroyed.
-   const PokemonDetail *find(int number) const;
+   const PokemonDetail *find(const std::string &pokeApiName) const;
 
    // Empty unless the last attempt to load that Pokemon failed.
-   std::optional<LoadFailure> failure(int number) const;
+   std::optional<LoadFailure> failure(const std::string &pokeApiName) const;
 
 private:
    enum class State {
@@ -56,21 +57,21 @@ private:
 
    // Each thread works on the requested Pokemon that are in one state.
    void runWorker(State pendingState);
-   std::optional<int> nextNumber(State state) const;
-   State stateOf(int number) const;
+   std::optional<std::string> nextName(State state) const;
+   State stateOf(const std::string &pokeApiName) const;
    void forgetFailures();
 
-   Entry readSaved(int number) const;
-   Entry download(http::Client &client, int number);
-   bool downloadDetail(http::Client &client, int number, PokemonDetail &detail,
-                       std::optional<LoadFailure> &failure);
+   Entry readSaved(const std::string &pokeApiName) const;
+   Entry download(http::Client &client, const std::string &pokeApiName);
+   bool downloadDetail(http::Client &client, const std::string &pokeApiName,
+                       PokemonDetail &detail, std::optional<LoadFailure> &failure);
    bool connect();
-   bool isMostUrgent(int number) const;
+   bool isMostUrgent(const std::string &pokeApiName) const;
 
    mutable std::mutex mutex;
    std::condition_variable workAvailable;
-   std::vector<int> requestedNumbers;
-   std::unordered_map<int, Entry> entries;
+   std::vector<std::string> requestedNames;
+   std::unordered_map<std::string, Entry> entries;
    bool isReconnecting = false;
    bool isStopping = false;
 

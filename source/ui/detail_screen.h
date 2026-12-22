@@ -48,7 +48,7 @@ private:
    gfx::TexturePointer abilitiesBackground;
    gfx::TexturePointer entryBackground;
 
-   int requestedNumber = 0;
+   std::string requestedName;
    uint64_t requestMilliseconds = 0;
    bool isShiny = false;
 };

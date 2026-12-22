@@ -31,9 +31,44 @@ constexpr float kScrollBarWidth = 6;
 constexpr float kScrollBarLeft = gfx::kScreenWidth - 28;
 constexpr float kScrollBarMinimumHeight = 32;
 
+// Space on the right of the header for the position of the selected Pokemon.
+constexpr float kPositionWidth = 116;
+constexpr float kHeaderGap = 20;
+constexpr SDL_FRect kStatusArea = {kContentLeft, 0, kContentWidth - kPositionWidth - kHeaderGap,
+                                   kHeaderHeight};
+// Puts the filters on the same baseline as the title, which has a bigger font.
+constexpr float kFilterSummaryDrop = 5;
+
 constexpr float kSpinnerTop = 260;
-constexpr SDL_FRect kLoadingArea = {kContentLeft, 380, kContentWidth, 40};
+constexpr SDL_FRect kMessageArea = {kContentLeft, 380, kContentWidth, 40};
 constexpr SDL_FRect kFailureArea = {kContentLeft, 0, kContentWidth, gfx::kScreenHeight};
+
+void addToSummary(std::string &summary, const std::string &item)
+{
+   if (!summary.empty()) summary += ", ";
+   summary += item;
+}
+
+// "Generación 1, 3  +  Alola, Mega", or an empty text when nothing is marked.
+std::string summarize(const PokemonFilter &filter, localization::Language language)
+{
+   std::string generations;
+   for (int generationId = 1; generationId <= PokemonFilter::kGenerationCount; ++generationId) {
+      if (filter.hasGeneration(generationId)) {
+         addToSummary(generations, std::to_string(generationId));
+      }
+   }
+   std::string forms;
+   for (int groupIndex = 0; groupIndex < api::kFormGroupCount; ++groupIndex) {
+      if (filter.hasForms(static_cast<api::FormGroup>(groupIndex))) {
+         addToSummary(forms, texts::kFormLabels[groupIndex].in(language));
+      }
+   }
+   if (generations.empty()) return forms;
+
+   generations = texts::kGeneration.in(language) + (" " + generations);
+   return forms.empty() ? generations : generations + "  +  " + forms;
+}
 
 } // namespace
 
@@ -126,13 +161,18 @@ int ListScreen::lastFirstVisibleRow() const
 
 void ListScreen::draw()
 {
-   if (selection.isEmpty()) {
+   if (!selection.isLoaded()) {
       drawEmptyState();
       return;
    }
    // New texts are prepared in drawing order: the header and the footer must not wait for the grid.
    drawHeader();
    drawFooter();
+   if (selection.isEmpty()) {
+      renderer.drawText(texts::kNoMatches.in(settings.language()), kMessageArea,
+                        gfx::FontSize::Large, kTextColor, gfx::TextAlignment::Center);
+      return;
+   }
    drawScrollBar();
    renderer.setClipArea(kGridClipArea);
    drawGrid();
@@ -147,7 +187,7 @@ void ListScreen::drawEmptyState()
       return;
    }
    loadingSpinner.draw((gfx::kScreenWidth - LoadingSpinner::kSize) / 2.0f, kSpinnerTop);
-   renderer.drawText(texts::kLoadingList.in(language), kLoadingArea, gfx::FontSize::Large,
+   renderer.drawText(texts::kLoadingList.in(language), kMessageArea, gfx::FontSize::Large,
                      kTextColor, gfx::TextAlignment::Center);
 }
 
@@ -203,26 +243,43 @@ void ListScreen::drawHeader()
 {
    const localization::Language language = settings.language();
    drawHeaderBar(renderer, selection);
-   renderer.drawText(texts::kListTitle.in(language), kHeaderContentArea, gfx::FontSize::Large,
-                     kTextColor);
+   const float titleWidth = renderer.drawText(texts::kListTitle.in(language), kHeaderContentArea,
+                                              gfx::FontSize::Large, kTextColor);
+   const float statusWidth = drawStatus();
 
+   SDL_FRect summaryArea = kStatusArea;
+   summaryArea.x += titleWidth + kHeaderGap;
+   summaryArea.y += kFilterSummaryDrop;
+   summaryArea.w -= titleWidth + statusWidth + kHeaderGap * 2;
+   renderer.drawText(summarize(selection.filter(), language), summaryArea, gfx::FontSize::Small,
+                     kSecondaryTextColor);
+}
+
+// Returns the drawn width.
+float ListScreen::drawStatus()
+{
+   const localization::Language language = settings.language();
    const api::CatalogStatus status = catalog.status();
    if (status == api::CatalogStatus::Loading) {
-      renderer.drawText(texts::kUpdatingList.in(language), kHeaderContentArea,
-                        gfx::FontSize::Small, kSecondaryTextColor, gfx::TextAlignment::Center);
-   } else if (status == api::CatalogStatus::Failed) {
-      renderer.drawText(texts::kSavedList.in(language), kHeaderContentArea, gfx::FontSize::Small,
-                        kWarningColor, gfx::TextAlignment::Center);
+      return renderer.drawText(texts::kUpdatingList.in(language), kStatusArea,
+                               gfx::FontSize::Small, kSecondaryTextColor,
+                               gfx::TextAlignment::Right);
    }
+   if (status == api::CatalogStatus::Failed) {
+      return renderer.drawText(texts::kSavedList.in(language), kStatusArea, gfx::FontSize::Small,
+                               kWarningColor, gfx::TextAlignment::Right);
+   }
+   return 0;
 }
 
 void ListScreen::drawFooter()
 {
    const localization::Language language = settings.language();
    drawFooterBar(renderer, texts::kListControls.in(language));
+   if (selection.isEmpty()) return;
 
    const api::PokemonSummary &pokemon = selection.selected();
-   renderer.drawText(formatNumber(pokemon.number) + "  " + pokemon.name.in(language),
+   renderer.drawText(formatNumber(pokemon.number) + "  " + pokemon.fullName.in(language),
                      kFooterContentArea, gfx::FontSize::Medium, kTextColor);
 }
 

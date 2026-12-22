@@ -181,7 +181,7 @@ Still to check on real hardware:
 ## 8. Phase 3: extras (in progress)
 
 - [x] es / en language toggle. Checked in Cemu; real hardware pending.
-- [ ] Generation and form filters (same rules as the Angular filter, section 2).
+- [x] Generation and form filters (same rules as the Angular filter, section 2). Checked in Cemu; real hardware pending.
 - [ ] Touchscreen on the GamePad.
 - [ ] Dual screen: list on the GamePad, detail on the TV.
 - [ ] Evolution chain (`evolution_chain.url` from the species).
@@ -221,6 +221,56 @@ When the Poochydex API adds Pokémon, `localization/names.cpp` needs the ones wh
 
 Still to check on real hardware:
 - That the console font has ♀ and ♂ (Nidoran), and that "Fantasma" fits in its badge.
+
+### Generation and form filters
+
+Goal: reduce the list to some generations, and add the alternate forms to it.
+
+What it does:
+- X opens a panel over the list with the nine generations and the six groups of forms, with the texts and colors of the web app. Each change is seen at once in the list behind the panel, and in the number of Pokémon.
+- The rules are the ones of section 2: the forms are added to the normal Pokémon, never replace them, and only appear when their generation is included.
+- The cards of the forms have a label with their group. Their full official name ("Raichu de Alola", "Mega-Charizard X") is in the footer and in the detail screen, where they have their own types, stats, abilities, and shiny model.
+- The header of the list says which filters are marked.
+
+Decisions:
+- **Nothing is marked at the start, which means all the generations, and there is no "apply" button.** These are the two differences from the web app: with a controller, they save steps.
+- **The filters are forgotten when the app closes**, so it always starts with the whole list.
+- **When a filter hides the selected Pokémon, the closest one is selected.** Removing the filter goes back to the first one, unless the user has moved in between.
+- **The Poochydex API has priority over PokéAPI.** What it lacks about the 161 forms (the types of 85, the icons of 26, the models of 41, and all the shiny models) comes from `api/known_forms.cpp`, a table made from the PokéAPI files, and from the PokéAPI sprites repository.
+- **The category and the Pokédex entry of a form are the ones of its species**, like in the web app: PokéAPI does not have them for each form.
+- **The Gigantamax forms weigh "????.? kg"**, like in the games. The 1000 kg of PokéAPI are only a filler.
+- **Five forms of the API are never shown**, like in the web app, because they belong to no group: Primal Kyogre and Groudon, Origin Dialga and Palkia, and White-Striped Basculin.
+
+Checks (2026-12-22):
+
+| Check | Result |
+|-------|--------|
+| The 32,768 combinations of filters, compared with the method of the web app | The same Pokémon in all of them |
+| Details of the 161 forms, compared with the PokéAPI tables | No differences |
+| English names of the 161 forms, compared with the PokéAPI tables | No differences. The Spanish ones follow the pattern of the games: PokéAPI does not have them |
+| Icon, model, and shiny model of the 161 forms | All of them can be downloaded |
+| Width of every name in both languages, with the font of Cemu | All fit, none is shortened |
+| Panel, marking filters, and moving through the list with all the forms, in Cemu 2.6 | 60 fps |
+| List visible, from the SD card | 0.35 s after SDL starts (0.38 s before the filters) |
+
+Also checked on a desktop build of the same sources: forms that fail to load (HTTP error, closed connection, unexpected or empty response) and trying again with Y, a damaged copy of the forms, no connection, exiting during the download, and a new list that leaves the filter without matches while the detail screen is open.
+
+Problems found and solved:
+- **The panel delayed the start by about 60 ms**, because the background of every card and panel was painted pixel by pixel. Now their inside is filled at once (`gfx/shapes.cpp`), with the same result.
+- **The labels were hard to see**, because the color of three groups is close to the red of the card: they have a white outline.
+- **Some addresses of the API do not lead to a picture.** 83 of them go through `imgur.com`, which redirects and takes twice as long, and are changed to `i.imgur.com`. Another 4 are incomplete, and count as missing.
+
+Mistakes in the data of the Poochydex API. The app shows them, because the API has priority:
+- Types: Mega Barbaracle should be Rock/Fighting (it is Rock/Water), Mega Dragalge should be Poison/Dragon (it is Water/Poison), and Mega Drampa should be Normal/Dragon (it is Dragon/Normal). Primal Groudon should be Ground/Fire (it is Ground), but no filter shows it.
+- `avallug-hisui` should be `avalugg-hisui`. The app accepts both.
+- Missing forms: Galarian Darumaka, Darmanitan, Yamask, and Stunfisk, and 23 recent Mega Evolutions.
+
+When the Poochydex API adds forms, they appear on their own. Two tables may need them:
+- `api/known_forms.cpp`, if they are newer than the table. It already has the missing ones above.
+- `localization/names.cpp`, if a species has several forms of the same group (Darmanitan, Tatsugiri).
+
+Still to check on real hardware:
+- That the panel and the list with all the forms keep the 60 fps.
 
 ## 9. Open questions
 

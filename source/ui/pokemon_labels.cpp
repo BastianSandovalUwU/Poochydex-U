@@ -8,6 +8,9 @@ namespace {
 
 constexpr int kNumberLabelSize = 16;
 constexpr int kTenthsPerUnit = 10;
+// In the games nobody knows how much the Gigantamax forms weigh. PokeAPI says 1000 kg.
+constexpr int kUnknownWeight = 10000;
+constexpr const char *kUnknownWeightLabel = "????.? kg";
 
 std::string formatTenths(int tenths, const char *unit)
 {
@@ -31,7 +34,7 @@ std::string formatHeight(int decimeters)
 
 std::string formatWeight(int hectograms)
 {
-   return formatTenths(hectograms, "kg");
+   return hectograms == kUnknownWeight ? kUnknownWeightLabel : formatTenths(hectograms, "kg");
 }
 
 } // namespace ui

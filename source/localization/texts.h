@@ -11,12 +11,31 @@ using localization::Text;
 
 constexpr Text kListTitle = {"Pokémon List", "Listado de Pokémon"};
 constexpr Text kListControls = {
-   "A: Open     D-Pad: Move     L / R: Page     +: Español     HOME: Exit",
-   "A: Abrir     Cruceta: Mover     L / R: Página     +: English     HOME: Salir"};
+   "A: Open     X: Filters     D-Pad: Move     L / R: Page     +: Español     HOME: Exit",
+   "A: Abrir     X: Filtros     Cruceta: Mover     L / R: Página     +: English     HOME: Salir"};
 constexpr Text kLoadingList = {"Loading...", "Cargando..."};
 constexpr Text kUpdatingList = {"Updating...", "Actualizando..."};
 constexpr Text kSavedList = {"Showing the saved list - Press Y to update",
                              "Mostrando la lista guardada - Pulsa Y para actualizar"};
+constexpr Text kNoMatches = {"No Pokémon found that match the applied filters.",
+                             "No hay Pokémon que coincidan con los filtros aplicados."};
+
+constexpr Text kFilterTitle = {"Search Filters", "Filtros de búsqueda"};
+constexpr Text kFilterControls = {"A: Select     Y: Clear filters     B: Close",
+                                  "A: Marcar     Y: Quitar filtros     B: Cerrar"};
+constexpr Text kPokemon = {"Pokémon", "Pokémon"};
+constexpr Text kGeneration = {"Generation", "Generación"};
+constexpr Text kFormsNotLoaded = {"The forms could not be loaded",
+                                  "No se pudieron cargar las formas"};
+
+// In the order of api::FormGroup.
+constexpr Text kFormFilters[] = {
+   {"Alola Forms", "Formas Alola"},          {"Galar Forms", "Formas Galar"},
+   {"Paldea Forms", "Formas Paldea"},        {"Hisui Forms", "Formas Hisui"},
+   {"Gigantamax Forms", "Formas Gigamax"},   {"Mega Forms", "Formas Mega"}};
+constexpr Text kFormLabels[] = {{"Alola", "Alola"},   {"Galar", "Galar"},
+                                {"Paldea", "Paldea"}, {"Hisui", "Hisui"},
+                                {"Gigantamax", "Gigamax"}, {"Mega", "Mega"}};
 
 constexpr Text kDetailControls = {
    "ZL / ZR: Previous / Next     X: Shiny     +: Español     B: Back     HOME: Exit",

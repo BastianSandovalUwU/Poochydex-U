@@ -10,8 +10,10 @@ namespace api {
 namespace {
 
 constexpr const char *kApiUrl = "https://pokeapi.co/api/v2/";
-constexpr const char *kShinyModelsUrl =
-   "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/shiny/";
+constexpr const char *kPicturesUrl =
+   "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/";
+constexpr const char *kModelsFolder = "other/home/";
+constexpr const char *kShinyModelsFolder = "other/home/shiny/";
 constexpr std::string_view kMovesStart = "\"moves\":[";
 
 // The moves are most of the response, up to 700 KB, and are not used. Parsing them would need
@@ -85,16 +87,16 @@ void readAbilities(json_t *abilities, PokemonDetail &detail)
    }
 }
 
-} // namespace
-
-std::string pokemonUrl(int number)
+std::string pictureUrl(const char *folder, int pokeApiNumber)
 {
-   return std::string(kApiUrl) + "pokemon/" + std::to_string(number) + "/";
+   return std::string(kPicturesUrl) + folder + std::to_string(pokeApiNumber) + ".png";
 }
 
-std::string speciesUrl(int number)
+} // namespace
+
+std::string pokemonUrl(const std::string &pokeApiName)
 {
-   return std::string(kApiUrl) + "pokemon-species/" + std::to_string(number) + "/";
+   return std::string(kApiUrl) + "pokemon/" + pokeApiName + "/";
 }
 
 std::string abilityUrl(const std::string &identifier)
@@ -102,12 +104,22 @@ std::string abilityUrl(const std::string &identifier)
    return std::string(kApiUrl) + "ability/" + identifier + "/";
 }
 
-std::string shinyModelUrl(int number)
+std::string iconUrl(int pokeApiNumber)
 {
-   return kShinyModelsUrl + std::to_string(number) + ".png";
+   return pictureUrl("", pokeApiNumber);
 }
 
-bool readPokemon(std::string responseBody, PokemonDetail &detail)
+std::string modelUrl(int pokeApiNumber)
+{
+   return pictureUrl(kModelsFolder, pokeApiNumber);
+}
+
+std::string shinyModelUrl(int pokeApiNumber)
+{
+   return pictureUrl(kShinyModelsFolder, pokeApiNumber);
+}
+
+bool readPokemon(std::string responseBody, PokemonDetail &detail, std::string &speciesUrl)
 {
    removeMoves(responseBody);
    const json::ValuePointer root = json::parse(responseBody);
@@ -120,7 +132,8 @@ bool readPokemon(std::string responseBody, PokemonDetail &detail)
    detail.heightDecimeters = json::readInteger(root.get(), "height");
    detail.weightHectograms = json::readInteger(root.get(), "weight");
    readAbilities(json_object_get(root.get(), "abilities"), detail);
-   return true;
+   speciesUrl = json::readString(json_object_get(root.get(), "species"), "url");
+   return !speciesUrl.empty();
 }
 
 bool readSpecies(const std::string &responseBody, PokemonDetail &detail)

@@ -83,10 +83,10 @@ void DetailScreen::update(const input::Gamepad &gamepad)
    if (gamepad.isPressedOrRepeated(Action::PreviousPokemon)) --distance;
    if (gamepad.isPressedOrRepeated(Action::NextPokemon)) ++distance;
    selection.select(selection.index() + distance);
-   if (selection.selected().number != requestedNumber) open();
+   if (selection.selected().pokeApiName != requestedName) open();
 
    if (gamepad.isPressed(Action::ToggleShiny)) isShiny = !isShiny;
-   const bool canRetry = detailLoader.failure(requestedNumber).has_value();
+   const bool canRetry = detailLoader.failure(requestedName).has_value();
    if (canRetry && gamepad.isPressed(Action::Retry)) {
       requestMilliseconds = SDL_GetTicks64();
       detailLoader.retry();
@@ -95,15 +95,15 @@ void DetailScreen::update(const input::Gamepad &gamepad)
 
 void DetailScreen::requestDetails()
 {
-   requestedNumber = selection.selected().number;
+   requestedName = selection.selected().pokeApiName;
    requestMilliseconds = SDL_GetTicks64();
 
-   std::vector<int> numbers = {requestedNumber};
+   std::vector<std::string> pokeApiNames = {requestedName};
    for (int distance : kPreloadedNeighbors) {
       const api::PokemonSummary *neighbor = selection.neighbor(distance);
-      if (neighbor) numbers.push_back(neighbor->number);
+      if (neighbor) pokeApiNames.push_back(neighbor->pokeApiName);
    }
-   detailLoader.request(std::move(numbers));
+   detailLoader.request(std::move(pokeApiNames));
 }
 
 // They wait for the model on screen, so that they do not slow down its download.
@@ -119,7 +119,7 @@ void DetailScreen::preloadNeighborModels()
 void DetailScreen::draw()
 {
    const localization::Language language = settings.language();
-   const api::PokemonDetail *detail = detailLoader.find(selection.selected().number);
+   const api::PokemonDetail *detail = detailLoader.find(selection.selected().pokeApiName);
    drawHeader(detail);
    drawFooterBar(renderer, texts::kDetailControls.in(language));
    detailCard.draw(selection.selected(), detail, language, isShiny, kContentLeft, kContentTop);
@@ -137,7 +137,10 @@ void DetailScreen::draw()
 void DetailScreen::drawHeader(const api::PokemonDetail *detail)
 {
    const localization::Language language = settings.language();
-   const localization::LocalizedText &name = detail ? detail->name : selection.selected().name;
+   const api::PokemonSummary &pokemon = selection.selected();
+   // PokeAPI only has the name of the species.
+   const localization::LocalizedText &name =
+      detail && !pokemon.formGroup ? detail->name : pokemon.fullName;
    drawHeaderBar(renderer, selection);
    const float nameWidth =
       renderer.drawText(name.in(language), kHeaderContentArea, gfx::FontSize::Large, kTextColor);
@@ -160,7 +163,7 @@ void DetailScreen::drawPanels()
 
 void DetailScreen::drawPendingState()
 {
-   const std::optional<api::LoadFailure> failure = detailLoader.failure(requestedNumber);
+   const std::optional<api::LoadFailure> failure = detailLoader.failure(requestedName);
    if (failure) {
       drawFailureMessage(renderer, *failure, settings.language(), kStatsArea);
       return;

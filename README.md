@@ -12,23 +12,24 @@
 | 1 | Pokémon list with graphics (SDL2), icons, and SD card cache | ✅ Works in Cemu, real hardware pending |
 | 2 | Detail screen: Home model, shiny, types, abilities, stats, and Pokédex entry | ✅ Works in Cemu, real hardware pending |
 | 3 | Spanish / English toggle | ✅ Works in Cemu, real hardware pending |
-| 3 | Generation filters, touchscreen, evolution chain | ⏳ Pending |
+| 3 | Generation and form filters | ✅ Works in Cemu, real hardware pending |
+| 3 | Touchscreen, dual screen, evolution chain | ⏳ Pending |
 
-The app opens on the list of all 1025 Pokémon, and each one has its own detail screen. Everything is saved on the SD card (`SD:/poochydex/`), so what has already been seen loads right away and also works offline.
+The app opens on the list of all 1025 Pokémon, and each one has its own detail screen. The filters reduce the list to some generations, and add the Alola, Galar, Paldea, Hisui, Gigantamax, and Mega forms to it. Everything is saved on the SD card (`SD:/poochydex/`), so what has already been seen loads right away and also works offline.
 
 It starts in Spanish. The + button switches between Spanish and English at any time, and the choice is remembered.
 
-| Control | In the list | In the detail screen |
-|---------|-------------|----------------------|
-| D-pad / left stick | Move the selection | |
-| L / R | Previous / next page | |
-| A | Open the selected Pokémon | |
-| B | | Back to the list |
-| ZL / ZR | | Previous / next Pokémon |
-| X | | Normal / shiny |
-| + | Spanish / English | Spanish / English |
-| Y | Try again after a connection error | Try again after a connection error |
-| HOME | Exit | Exit |
+| Control | In the list | In the filters | In the detail screen |
+|---------|-------------|----------------|----------------------|
+| D-pad / left stick | Move the selection | Move between the filters | |
+| L / R | Previous / next page | | |
+| A | Open the selected Pokémon | Mark or unmark the filter | |
+| B | | Close the filters | Back to the list |
+| X | Open the filters | Close the filters | Normal / shiny |
+| Y | Try again after a connection error | Remove all the filters | Try again after a connection error |
+| ZL / ZR | | | Previous / next Pokémon |
+| + | Spanish / English | Spanish / English | Spanish / English |
+| HOME | Exit | Exit | Exit |
 
 ## Requirements
 
@@ -75,7 +76,7 @@ source/
   localization/       on-screen texts and official names, in Spanish and English
   net/                internet connection and HTTPS client built on libcurl
   platform/           worker thread priority
-  ui/                 list and detail screens, and their components
+  ui/                 list, filters, and detail screens, and their components
 data/
   cacert.pem          Mozilla root certificates, embedded in the executable
 CMakeLists.txt
@@ -83,8 +84,8 @@ CMakeLists.txt
 
 ## Data sources
 
-- [Poochydex API](https://poochy-dex-api-node-js.vercel.app/api/pokemon): Pokémon list and sprites.
-- [PokéAPI](https://pokeapi.co/): details for each Pokémon and species, and the shiny models from #494 on.
+- [Poochydex API](https://poochy-dex-api-node-js.vercel.app/api/pokemon): list of Pokémon and of their alternate forms, and their sprites.
+- [PokéAPI](https://pokeapi.co/): details for each Pokémon and species, the shiny models from #494 on, and the types and sprites that the Poochydex API lacks for the alternate forms.
 - Root certificates: [Mozilla bundle published by curl](https://curl.se/docs/caextract.html).
 
 ## Disclaimer

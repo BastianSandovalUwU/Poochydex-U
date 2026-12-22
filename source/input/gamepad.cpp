@@ -29,6 +29,9 @@ constexpr ActionButtons kActionButtons[] = {
    {Action::ToggleShiny, VPAD_BUTTON_X},
    {Action::ToggleLanguage, VPAD_BUTTON_PLUS},
    {Action::Retry, VPAD_BUTTON_Y},
+   {Action::OpenFilters, VPAD_BUTTON_X},
+   {Action::MarkFilter, VPAD_BUTTON_A},
+   {Action::ClearFilters, VPAD_BUTTON_Y},
 };
 
 } // namespace

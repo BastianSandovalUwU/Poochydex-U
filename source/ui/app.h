@@ -6,6 +6,7 @@
 #include "gfx/texture_loader.h"
 #include "input/gamepad.h"
 #include "ui/detail_screen.h"
+#include "ui/filter_panel.h"
 #include "ui/list_screen.h"
 #include "ui/pokemon_selection.h"
 #include "ui/settings.h"
@@ -21,7 +22,14 @@ public:
    void draw();
 
 private:
+   enum class View {
+      List,
+      Filters,
+      Detail,
+   };
+
    void updateList(const input::Gamepad &gamepad, float elapsedSeconds);
+   void updateFilters(const input::Gamepad &gamepad);
    void updateDetail(const input::Gamepad &gamepad);
 
    Settings settings;
@@ -29,8 +37,9 @@ private:
    api::DetailLoader detailLoader;
    PokemonSelection selection;
    ListScreen listScreen;
+   FilterPanel filterPanel;
    DetailScreen detailScreen;
-   bool isDetailOpen = false;
+   View openView = View::List;
 };
 
 } // namespace ui

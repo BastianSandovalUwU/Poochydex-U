@@ -18,6 +18,9 @@ enum class Action {
    ToggleShiny,
    ToggleLanguage,
    Retry,
+   OpenFilters,
+   MarkFilter,
+   ClearFilters,
    Count,
 };
 
