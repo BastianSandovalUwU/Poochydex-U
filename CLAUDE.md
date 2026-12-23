@@ -46,6 +46,7 @@ Native Wii U port of the Poochydex web app (Angular). C++17 homebrew built with 
 - **Touching something is the same as pressing its button:** the screens call `Gamepad::press(Action)` and handle the action in one place. A control written on the screen is drawn with `ui::TouchButtons`, which does it on its own. On the TV it is only a text.
 - **A text that names a button is a `ButtonText`:** the Wiimote has other buttons, and `ui::TouchButtons` writes the ones of the last controller used. A new action needs a button in `input/gamepad.cpp` and in both tables of `input/wireless_controllers.cpp`.
 - On-screen text is UTF-8 and is drawn with `Renderer::drawText`. The WHB console only shows startup errors, in plain ASCII.
+- **There is only one `audio::Speaker`,** and it belongs to `ui::App`: SDL can only open the audio of the Wii U once. It opens when the app starts, or the music of the loading screen would never stop. Its callback runs with a stack of 32 KB and must not wait: it only mixes, and `audio/music_stream` decodes on its own thread.
 - HTTPS: root certificates (`data/cacert.pem`, Mozilla bundle) are embedded in the executable. **Do not remove** `CURLOPT_CAPATH = nullptr` in `source/net/http.cpp`: devkitPro's libcurl defaults to a system folder the app cannot read, which fails with `CURLE_SSL_CACERT_BADFILE` (77).
 - Compressed responses: only gzip (`CURLOPT_ACCEPT_ENCODING` in `source/net/http.cpp`). **Do not ask for Brotli:** Cemu's recompiler breaks devkitPro's decoder, and correct responses fail now and then with `CURLE_BAD_CONTENT_ENCODING` (61). It stays linked only because libcurl needs it.
 - `libcurl.pc` does not declare brotli and `SDL2_ttf.pc` does not declare HarfBuzz: both are linked separately in `CMakeLists.txt`.
@@ -73,7 +74,11 @@ source/
   api/load_failure.h          why something could not be loaded
   api/json.{h,cpp}            helpers over jansson
   audio/sound_decoder.{h,cpp} Ogg Vorbis, MP3, or WAV file -> samples, by its contents
-  audio/speaker.{h,cpp}       plays the samples with SDL, only on the main thread
+  audio/song.{h,cpp}          decodes a song little by little, in a loop
+  audio/music_stream.{h,cpp}  thread that keeps the next seconds of the music ready
+  audio/built_in_song.{h,cpp} the song embedded in the executable
+  audio/speaker.{h,cpp}       mixes the music and a cry, and plays them with SDL
+  audio/pointers.h            unique_ptr for the audio streams of SDL
   cache/sd_cache.{h,cpp}      files under fs:/vol/external01/poochydex/
   gfx/renderer.{h,cpp}        SDL window of a screen, system font, cached text, drawing
   gfx/texture_loader.{h,cpp}  image URL -> texture, with worker threads and SD cache
@@ -114,6 +119,7 @@ source/
 assets/icon.png       icon of the Wii U Menu (128x128, without transparency)
 assets/splash_*.png   what each screen shows while the app loads (TV 1280x720, GamePad 854x480)
 data/cacert.pem       embedded root certificates (refresh from https://curl.se/ca/cacert.pem)
+data/music.ogg        embedded song (CC0, from https://opengameart.org/node/94031)
 third_party/          audio decoders, without changes. Only `decoders.c` compiles them; the code
                       includes `decoders.h`
 LICENSE               MIT License, for the code of this project

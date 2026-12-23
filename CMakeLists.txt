@@ -36,9 +36,11 @@ pkg_check_modules(SDL2TTF   REQUIRED IMPORTED_TARGET SDL2_ttf)
 pkg_check_modules(BROTLI    REQUIRED IMPORTED_TARGET libbrotlidec)
 pkg_check_modules(HARFBUZZ  REQUIRED IMPORTED_TARGET harfbuzz)
 
-# Generates cacert_pem.h with the root certificates embedded in the executable.
-dkp_add_embedded_binary_library(${PROJECT_NAME}_certs
+# Generates cacert_pem.h with the root certificates, and music_ogg.h with the song. Both files are
+# embedded in the executable.
+dkp_add_embedded_binary_library(${PROJECT_NAME}_data
 	data/cacert.pem
+	data/music.ogg
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
@@ -49,7 +51,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 	PkgConfig::CURL
 	PkgConfig::JANSSON
 	PkgConfig::BROTLI
-	${PROJECT_NAME}_certs
+	${PROJECT_NAME}_data
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE source)
@@ -68,6 +70,9 @@ target_sources(${PROJECT_NAME} PRIVATE
 	source/api/pokemon_catalog.cpp
 	source/api/pokemon_detail.cpp
 	source/api/poochydex_api.cpp
+	source/audio/built_in_song.cpp
+	source/audio/music_stream.cpp
+	source/audio/song.cpp
 	source/audio/sound_decoder.cpp
 	source/audio/speaker.cpp
 	source/cache/sd_cache.cpp

@@ -34,6 +34,8 @@ It also works in the [Cemu](https://cemu.info/) emulator: see [Running](#running
 
 The app opens on the list of all 1025 Pokémon, and each one has its own detail screen. The filters reduce the list to some generations, and add the Alola, Galar, Paldea, Hisui, Gigantamax, and Mega forms to it. The detail screen also shows the evolution family, with what each one needs to evolve, and the other forms of the Pokémon, and it plays the cry of each Pokémon when it is shown. Everything is saved on the SD card (`SD:/poochydex/`), so what has already been seen loads right away and also works offline.
 
+A quiet song plays in the background, and it goes down while a cry plays. Y in the list stops it and plays it again, and the choice is remembered. To hear your own music instead, save it as `music.ogg` (Ogg Vorbis) or `music.mp3` in `SD:/poochydex/`, up to 20 MB.
+
 The list is on the GamePad, and the TV shows the detail of the selected Pokémon. The − button changes to the same picture on both screens, and back.
 
 It starts in Spanish. The + button switches between Spanish and English at any time. Both choices are remembered.
@@ -45,7 +47,7 @@ It starts in Spanish. The + button switches between Spanish and English at any t
 | A | Open the selected Pokémon | Mark or unmark the filter | Show the evolutions; there and in the forms, open the selected one |
 | B | | Close the filters | Close the evolutions or the forms; back to the list |
 | X | Open the filters | Close the filters | Next picture: Home model, shiny, Sugimori, Global Link |
-| Y | Try again after a connection error | Remove all the filters | Show or hide the other forms; try again after a connection error |
+| Y | Stop / play the music; try again after a connection error | Remove all the filters | Show or hide the other forms; try again after a connection error |
 | ZL / ZR | | | Previous / next Pokémon |
 | − | TV: detail / same picture | TV: detail / same picture | TV: detail / same picture |
 | + | Spanish / English | Spanish / English | Spanish / English |
@@ -142,7 +144,7 @@ THIRD_PARTY_LICENSES.txt  licenses of the libraries inside the app
 
 The code of this project is under the [MIT License](LICENSE). It does not cover the Pokémon names, characters, and images, including the icon of the app, which belong to their owners.
 
-The app also includes other people's software, like curl, SDL, and FreeType. Their licenses are in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt), which is also published with each release.
+The app also includes other people's software, like curl, SDL, and FreeType. Their licenses are in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt), which is also published with each release. The song is [Lofi Hip Hop Loop](https://opengameart.org/node/94031), by omfgdude, in the public domain (CC0).
 
 ## Disclaimer
 

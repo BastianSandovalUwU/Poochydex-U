@@ -90,7 +90,9 @@ void runMainLoop(gfx::Renderer &gamepadRenderer, gfx::Renderer &tvRenderer)
    uint64_t previousMilliseconds = SDL_GetTicks64();
    while (WHBProcIsRunning()) {
       discardSdlEvents();
-      if (!gamepadRenderer.isVisible()) {
+      const bool isVisible = gamepadRenderer.isVisible();
+      app.setSoundPaused(!isVisible);
+      if (!isVisible) {
          tvFrames.forgetLast();
          continue;
       }

@@ -26,6 +26,7 @@ which is copied below.
   21. Root certificates of Mozilla
   22. stb_vorbis 1.25
   23. dr_mp3 0.7.4
+  24. Lofi Hip Hop Loop (music)
 
 It also contains the runtime libraries of GCC 16.2.0 (libgcc and libstdc++), covered by
 the GCC Runtime Library Exception: https://www.gnu.org/licenses/gcc-exception-3.1.html
@@ -2625,3 +2626,11 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+================================================================================
+24. Lofi Hip Hop Loop (music)
+https://opengameart.org/node/94031
+================================================================================
+
+By omfgdude (OMF-Games), who dedicated it to the public domain with CC0 1.0 Universal:
+https://creativecommons.org/publicdomain/zero/1.0/

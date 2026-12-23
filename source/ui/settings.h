@@ -13,6 +13,7 @@ namespace ui {
 struct Choices {
    localization::Language language = localization::Language::Spanish;
    bool isListOnTv = false;
+   bool isMusicOn = true;
 };
 
 class Settings {
@@ -27,10 +28,12 @@ public:
 
    // True when the TV repeats the picture of the GamePad, and false when it has its own one.
    bool isListOnTv() const;
+   bool isMusicOn() const;
 
    // The changes are saved in the background.
    void toggleLanguage();
    void toggleTv();
+   void toggleMusic();
 
 private:
    void save();

@@ -493,7 +493,7 @@ Added on 2026-12-23, after version 0.1.0, here and in the PS Vita version at the
 - **The files are the ones of PokéAPI** (`cryUrl` in `api/pokeapi.cpp`), about 14 KB each. All the Pokémon and forms of the app have the current one. The old one exists up to #649 and for the forms 10001 to 10024 (`hasOldCry`).
 - **Their names lie:** all of them end in `.ogg`, but 78 are MP3 and 24 are WAV. `audio/sound_decoder` looks at the contents. SDL reads the WAV files, and two small decoders inside the repository read the others: stb_vorbis and dr_mp3, in `third_party/`. They need no package, and both repositories have the same ones.
 - **Downloaded when they are going to play,** and saved in `cries/`, so that they also play offline. After a failure, the same button connects again.
-- **SDL sends the sound to the TV and to the GamePad** (`audio/speaker`). The audio is opened with the first cry, so it does not delay the start of the app.
+- **SDL sends the sound to the TV and to the GamePad** (`audio/speaker`). It is opened when the app starts, because of the music of the loading screen: the Wii U plays it until the app opens its own audio. In version 0.1.0, which has no sound, it never stopped. The author found it on a real Wii U on 2026-12-23, and it does not happen in Cemu.
 
 The sound that SDL gives to the console was recorded and compared with the original files.
 
@@ -512,8 +512,37 @@ The sound that SDL gives to the console was recorded and compared with the origi
 | Frames above 20 ms when the detail opens and the first cry plays | None |
 
 Still to check on real hardware:
+- [ ] That the music of the loading screen stops when the app starts.
 - [ ] That it is heard on the TV and on the GamePad, without noise, and at a good volume.
 - [ ] What happens with the sound when the HOME menu opens in the middle of a cry.
+
+### Background music
+
+Added on 2026-12-23, after version 0.1.0, here and in the PS Vita version at the same time.
+
+- **The song is "Lofi Hip Hop Loop", by omfgdude** (https://opengameart.org/node/94031), chosen by the author. It is CC0, so it can be published with the app; the music of the games cannot. It lasts 2:08 and it was made to be repeated. It is `data/music.ogg`, exactly as it was downloaded, embedded in the executable: the package grows from 4.0 to 5.4 MB.
+- **The user can have another one:** `music.ogg` or `music.mp3` in `SD:/poochydex/`, up to 20 MB, because the whole file stays in memory. One that cannot be read is ignored, and the song of the app plays.
+- **In the list, Y on the GamePad and on the Classic and Pro Controllers, 2 on the Wiimote stops it and plays it again.** It is on the first time, and the choice is saved (`musicOff` in `settings.json`). When it comes back, it goes on from where it was. After a failure, that button tries again, as always, and the control of the bar only works with a tap: that is why it loses the name of the button.
+- **One output for everything** (`audio/speaker`): SDL can only open the audio of the Wii U once, so the callback mixes the music and the cry. The music plays at half of its volume, and at a fifth of it during a cry. Every change takes a moment, without clicks.
+- **It is decoded on its own thread** (`audio/music_stream`), which keeps 2 seconds ready. The thread where SDL asks for the sound has a stack of 32 KB on the Wii U, too small for the MP3 decoder.
+- **It stops while the HOME menu is open** (`App::setSoundPaused`), and so does a cry.
+- **The name of the selected Pokémon is cut with "…"** when it does not fit next to the controls of the list, which now need more room.
+
+The sound that SDL gives to the console was recorded and compared with the song.
+
+| Check, in Cemu 2.6 with scripted buttons | Result |
+|------------------------------------------|--------|
+| The song of the app, and an MP3 on the SD card while the list moves without stopping | The same as the file, without gaps |
+| A cry over the music | It goes down and comes back |
+| Y and 2 on a simulated Wiimote; the choice after starting the app again | Correct |
+| The window hidden for a moment, like with the HOME menu | Silence, and it goes on from the same point |
+| Frames above 20 ms when the detail opens, in three runs | 2, 0, and 0 |
+| The song of the app and an MP3, decoded on the Mac and played over the loop | They start again without a gap or a jump |
+| 9000 damaged songs, looking for undefined behavior | No errors |
+
+Still to check on real hardware:
+- [ ] The volume of the music next to the cries, on the TV and on the GamePad.
+- [ ] That it stops with the HOME menu and comes back, and that it never cuts while many pictures load.
 
 ## 9. Pending work
 

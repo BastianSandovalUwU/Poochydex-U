@@ -21,6 +21,7 @@ enum class Action {
    PlayCry,
    ToggleLanguage,
    ToggleTv,
+   ToggleMusic,
    Retry,
    OpenFilters,
    MarkFilter,

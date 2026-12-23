@@ -39,6 +39,13 @@ constexpr ButtonText kBack = {{"B: Back", "B: Volver"}};
 constexpr ButtonText kLanguage = {{"+: Español", "+: English"}};
 constexpr ButtonText kListOnTv = {{"−: List on TV", "−: Lista en TV"}};
 constexpr ButtonText kDetailOnTv = {{"−: Detail on TV", "−: Detalle en TV"}};
+constexpr ButtonText kPlayMusic = {{"Y: Play music", "Y: Poner música"},
+                                   Text{"2: Play music", "2: Poner música"}};
+constexpr ButtonText kStopMusic = {{"Y: Stop music", "Y: Quitar música"},
+                                   Text{"2: Stop music", "2: Quitar música"}};
+// While the button tries again after a failure, the music only has the touchscreen.
+constexpr ButtonText kPlayMusicByTouch = {{"Play music", "Poner música"}};
+constexpr ButtonText kStopMusicByTouch = {{"Stop music", "Quitar música"}};
 constexpr ButtonText kExit = {{"HOME: Exit", "HOME: Salir"}};
 
 } // namespace controls

@@ -3,6 +3,7 @@
 #include "api/detail_loader.h"
 #include "api/evolution_loader.h"
 #include "api/pokemon_catalog.h"
+#include "audio/speaker.h"
 #include "gfx/renderer.h"
 #include "gfx/texture_loader.h"
 #include "input/gamepad.h"
@@ -25,6 +26,8 @@ public:
    void update(input::Gamepad &gamepad, float elapsedSeconds);
    void draw();
 
+   void setSoundPaused(bool isPaused);
+
    // Otherwise the TV repeats the picture of the GamePad.
    bool hasTvPicture() const;
    void drawTv();
@@ -42,6 +45,7 @@ private:
    void updateTv(const input::Gamepad &gamepad, float elapsedSeconds);
 
    Settings settings;
+   audio::Speaker speaker;
    api::PokemonCatalog catalog;
    api::DetailLoader detailLoader;
    api::EvolutionLoader evolutionLoader;
