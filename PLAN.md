@@ -455,6 +455,32 @@ The new files are `ui/pokemon_pictures.{h,cpp}`, the same in both repositories.
 Still to check on real hardware:
 - [ ] How long an artwork takes to appear, and whether the change of Pokémon stays smooth meanwhile.
 
+### Other forms
+
+Added on 2026-12-23, after version 0.1.0, here and in the PS Vita version at the same time. It is the "Varieties" section of the web app: the detail shows the species and all its alternate forms, and any of them can be opened.
+
+- **A panel in the place of the ones of the detail,** like the evolutions. It opens and closes with Y (2 on the Wiimote), and A or a tap opens a form. The panel stays open, so that the forms can be compared. The button only appears when the Pokémon has other forms, and changing to one that has none closes the panel.
+- **The same button tries again after a connection error,** which goes first: while there is an error in the detail, the button of the forms is not there.
+- **99 more forms than the ones of the filters** (Rotom, Deoxys, Giratina, the caps of Pikachu...), decided by the author. They only appear in this panel: the list and its filters are the same as before. They are `otherForms()` in `api/known_forms.cpp`, with the pictures and types of PokéAPI. When the Poochydex API has one of them, its data goes first; today it has 5.
+- **Left out on purpose:** the forms that look the same as another one (the totems, the meteors of Minior in other colors, Zygarde with Power Construct...) and 16 without a Home model, like the cosplay Pikachu and the builds of Koraidon and Miraidon. The web app shows many of them with a placeholder picture.
+- **Opening a form does not change the filters.** `PokemonSelection` can show a Pokémon that the filter hides, and the list keeps its species selected. The previous and next ones are the neighbors of that species.
+- **Names:** the ones of PokéAPI, which lacks 15 in Spanish. 13 of those were taken from the community (WikiDex and Pokémon GO Hub), and the females of Basculegion and Oinkologne are called like the ones that PokéAPI does have. All are in `localization/names.cpp`, like the rest.
+- **Seven caps of Pikachu only have the Home model,** so there the button of the pictures disappears.
+
+The size of the cells depends on how many forms there are: from 2 to 6 in most cases, 8 for Minior, and 10 for Pikachu. The new files are `ui/forms_panel.{h,cpp}`, the same in both repositories.
+
+| Check, in Cemu 2.6 with scripted buttons | Result |
+|------------------------------------------|--------|
+| Charizard, Rotom, Darmanitan, Oricorio, Minior, and Pikachu: open the panel, move, and open a form | Correct, also on the TV |
+| Next Pokémon from Mega Charizard X, and back to the list | Squirtle, without the panel or its button |
+| Button 2 of a simulated Wiimote, and a tap on a form | Correct |
+| All the species with the code of the app, on a desktop build | 213 have other forms, no form is repeated, and all have a name, a type, and a Home model |
+| 6000 random steps over the selection, the filters, and the forms, on the same build | No errors |
+| The 297 pictures of the 99 forms, asked to PokéAPI | All exist, except the 7 shiny caps already left out |
+
+Still to check on real hardware:
+- [ ] How long the models of the panel take to appear, and whether moving stays smooth meanwhile.
+
 ## 9. Pending work
 
 The author tested the app on a real Wii U on 2026-12-22 and decided to publish it as a normal release. What is marked below was done after it.
@@ -498,7 +524,7 @@ Easier, because almost everything comes in responses that the app already downlo
 - [x] Sugimori and Global Link art: see "Pictures of the detail" in section 8.
 
 More work:
-- [ ] Varieties of the Pokémon.
+- [x] Varieties of the Pokémon: see "Other forms" in section 8.
 - [ ] Sprite gallery.
 - [ ] Cries.
 - [ ] Locations.

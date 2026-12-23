@@ -26,12 +26,13 @@ constexpr ButtonText kPrevious = {{"ZL: Previous", "ZL: Anterior"},
                                   Text{"←: Previous", "←: Anterior"}};
 constexpr ButtonText kNext = {{"ZR: Next", "ZR: Siguiente"},
                               Text{"→: Next", "→: Siguiente"}};
-// In the evolutions, the D-pad of the Wiimote moves between them.
-constexpr ButtonText kPreviousFromEvolutions = {{"ZL: Previous", "ZL: Anterior"},
-                                                Text{"Previous", "Anterior"}};
-constexpr ButtonText kNextFromEvolutions = {{"ZR: Next", "ZR: Siguiente"},
-                                            Text{"Next", "Siguiente"}};
+// In the evolutions and in the forms, the D-pad of the Wiimote moves between them.
+constexpr ButtonText kPreviousFromPanel = {{"ZL: Previous", "ZL: Anterior"},
+                                           Text{"Previous", "Anterior"}};
+constexpr ButtonText kNextFromPanel = {{"ZR: Next", "ZR: Siguiente"},
+                                       Text{"Next", "Siguiente"}};
 constexpr ButtonText kPicture = {{"X: Image", "X: Imagen"}, Text{"1: Image", "1: Imagen"}};
+constexpr ButtonText kForms = {{"Y: Forms", "Y: Formas"}, Text{"2: Forms", "2: Formas"}};
 constexpr ButtonText kBack = {{"B: Back", "B: Volver"}};
 constexpr ButtonText kLanguage = {{"+: Español", "+: English"}};
 constexpr ButtonText kListOnTv = {{"−: List on TV", "−: Lista en TV"}};
@@ -92,6 +93,7 @@ constexpr Text kStatNames[] = {{"HP", "PS"},            {"Attack", "Ataque"},
                                {"Sp. Def", "Def. esp"}, {"Speed", "Velocidad"}};
 constexpr Text kStatTotal = {"Total", "Total"};
 
+constexpr Text kForms = {"Forms", "Formas"};
 constexpr Text kEvolutionChain = {"Evolution chain", "Cadena evolutiva"};
 constexpr Text kNoEvolutions = {"This Pokémon does not evolve", "Este Pokémon no evoluciona"};
 

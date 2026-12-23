@@ -29,6 +29,7 @@ constexpr ActionButtons kActionButtons[] = {
    {Action::NextPicture, VPAD_BUTTON_X},
    {Action::ToggleLanguage, VPAD_BUTTON_PLUS},
    {Action::ToggleTv, VPAD_BUTTON_MINUS},
+   {Action::ToggleForms, VPAD_BUTTON_Y},
    {Action::Retry, VPAD_BUTTON_Y},
    {Action::OpenFilters, VPAD_BUTTON_X},
    {Action::MarkFilter, VPAD_BUTTON_A},

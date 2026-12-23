@@ -59,7 +59,8 @@ Native Wii U port of the Poochydex web app (Angular). C++17 homebrew built with 
 source/
   main.cpp                    startup, main loop, when the TV is drawn, startup errors
   api/poochydex_api.{h,cpp}   PokemonSummary and parsing of the list and of the alternate forms
-  api/known_forms.{h,cpp}     what PokéAPI knows about the forms and our own API lacks
+  api/known_forms.{h,cpp}     what PokéAPI knows about the forms and our own API lacks, and the
+                              forms that no filter shows
   api/pokemon_catalog.{h,cpp} loads both lists on a worker thread: SD card first, then the API
   api/pokeapi.{h,cpp}         PokéAPI URLs and parsing of its responses
   api/pokemon_detail.{h,cpp}  PokemonDetail and its format on the SD card
@@ -98,6 +99,7 @@ source/
   ui/detail_view.{h,cpp}      draws the detail on both screens; its parts are ui/detail_card and
                               ui/stats_table
   ui/evolution_panel.{h,cpp}  the family, in the place of the panels of the detail
+  ui/forms_panel.{h,cpp}      the other forms, in the same place
   ui/evolution_label.{h,cpp}  what a Pokémon needs to evolve, as a text
   ui/tv_screen.{h,cpp}        what the TV shows: follows the list or the detail of the GamePad
   ui/touch_buttons.{h,cpp}    the controls written on the screen, which can be touched
@@ -113,7 +115,7 @@ THIRD_PARTY_LICENSES.txt licenses of the libraries inside the app: update it whe
 ## Data sources
 
 - List: own API `https://poochy-dex-api-node-js.vercel.app/api/pokemon` (1025 Pokémon, `data[]` with `number`, `name`, `type`, `type2`, `generationId`, `sprites`).
-- Alternate forms: `https://poochy-dex-api-node-js.vercel.app/api/pokemon-forms`, same shape. Their `generationId` is mostly 0: like in the web app, the one of their species is used. Our own API has priority; the types and pictures it lacks come from `api/known_forms.cpp` and PokéAPI.
+- Alternate forms: `https://poochy-dex-api-node-js.vercel.app/api/pokemon-forms`, same shape. Their `generationId` is mostly 0: like in the web app, the one of their species is used. Our own API has priority; the types and pictures it lacks come from `api/known_forms.cpp` and PokéAPI. The forms in no group (`otherForms()`) only appear in the panel of the forms, never in the list.
 - Detail: PokéAPI `https://pokeapi.co/api/v2/pokemon/{number}/`, the species URL that it answers, and `/ability/{name}/`. Always by number, also the forms (from 10001 on): some names in our own API do not exist there. Skip the `moves` array when parsing: it is most of the payload.
 - Evolutions: `evolution_chain.url` of `https://pokeapi.co/api/v2/pokemon-species/{number}/`. Only the ways marked as `is_default` are shown. A new item or move needs its name in `localization/names.cpp`.
 - Sprites: PNG/JPEG on `i.imgur.com` (128×128 icon, 512×512 Home model). Requires a `User-Agent`. `sugimoriArt` (JPEG, white background) and `globalLinkArt` (PNG) have up to 1000 pixels and only exist for some Pokémon: `gfx/texture_loader` reduces them to 512. The own API has no shiny models from #494 on: those come from the PokéAPI sprites repository.
