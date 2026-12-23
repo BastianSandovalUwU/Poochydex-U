@@ -32,7 +32,7 @@ It also works in the [Cemu](https://cemu.info/) emulator: see [Running](#running
 | 3 | Evolution chain | ✅ Done |
 | 3 | Wiimote, Classic Controller, and Pro Controller | ✅ Works in Cemu, real hardware pending |
 
-The app opens on the list of all 1025 Pokémon, and each one has its own detail screen. The filters reduce the list to some generations, and add the Alola, Galar, Paldea, Hisui, Gigantamax, and Mega forms to it. The detail screen also shows the evolution family, with what each one needs to evolve, and the other forms of the Pokémon, and it plays the cry of each Pokémon when it is shown. Everything is saved on the SD card (`SD:/poochydex/`), so what has already been seen loads right away and also works offline.
+The app opens on the list of all 1025 Pokémon, and each one has its own detail screen. The filters reduce the list to some generations, and add the Alola, Galar, Paldea, Hisui, Gigantamax, and Mega forms to it. The detail screen also shows the evolution family, with what each one needs to evolve, and the other forms of the Pokémon. It has the Pokédex entries of all the games, and it plays the cry of each Pokémon when it is shown. Everything is saved on the SD card (`SD:/poochydex/`), so what has already been seen loads right away and also works offline.
 
 A quiet song plays in the background, and it goes down while a cry plays. Y in the list stops it and plays it again, and the choice is remembered. To hear your own music instead, save it as `music.ogg` (Ogg Vorbis) or `music.mp3` in `SD:/poochydex/`, up to 20 MB.
 
@@ -42,10 +42,10 @@ It starts in Spanish. The + button switches between Spanish and English at any t
 
 | Control | In the list | In the filters | In the detail screen |
 |---------|-------------|----------------|----------------------|
-| D-pad / left stick | Move the selection | Move between the filters | Left / right: previous / next Pokémon. With the evolutions or the forms open, move between them |
+| D-pad / left stick | Move the selection | Move between the filters | Left / right: previous / next Pokémon. Down, only on the D-pad: choose the game of the Pokédex entry. With the evolutions, the forms, or the games open, move between them |
 | L / R | Previous / next page | | L: old cry; again, the current one |
-| A | Open the selected Pokémon | Mark or unmark the filter | Show the evolutions; there and in the forms, open the selected one |
-| B | | Close the filters | Close the evolutions or the forms; back to the list |
+| A | Open the selected Pokémon | Mark or unmark the filter | Show the evolutions; there and in the forms, open the selected one; in the games, go back to the detail |
+| B | | Close the filters | Close the evolutions, the forms, or the games; back to the list |
 | X | Open the filters | Close the filters | Next picture: Home model, shiny, Sugimori, Global Link |
 | Y | Stop / play the music; try again after a connection error | Remove all the filters | Show or hide the other forms; try again after a connection error |
 | ZL / ZR | | | Previous / next Pokémon |
@@ -69,7 +69,7 @@ Everything can also be done on the touchscreen of the GamePad, except exiting:
 
 | Gesture | In the list | In the filters | In the detail screen |
 |---------|-------------|----------------|----------------------|
-| Tap | Open that Pokémon | Mark or unmark that filter; outside the panel, close it | On the picture: next picture. On the speaker: cry. On an evolution or a form: open it |
+| Tap | Open that Pokémon | Mark or unmark that filter; outside the panel, close it | On the picture: next picture. On the speaker: cry. On the Pokédex entry: choose its game. On an evolution or a form: open it |
 | Drag up or down | Move the list. The bar on the right goes through it faster | | |
 | Swipe left / right | | | Next / previous Pokémon |
 

@@ -111,6 +111,8 @@ source/
   ui/cry_player.{h,cpp}       when each cry plays, which one is next, and its state
   ui/evolution_panel.{h,cpp}  the family, in the place of the panels of the detail
   ui/forms_panel.{h,cpp}      the other forms, in the same place
+  ui/games_panel.{h,cpp}      the games of the Pokédex entries, in the same place
+  ui/pokedex_entries.{h,cpp}  the entries that a language has, and the one of the chosen game
   ui/evolution_label.{h,cpp}  what a Pokémon needs to evolve, as a text
   ui/tv_screen.{h,cpp}        what the TV shows: follows the list or the detail of the GamePad
   ui/touch_buttons.{h,cpp}    the controls written on the screen, which can be touched
@@ -130,7 +132,7 @@ THIRD_PARTY_LICENSES.txt licenses of the libraries inside the app: update it whe
 
 - List: own API `https://poochy-dex-api-node-js.vercel.app/api/pokemon` (1025 Pokémon, `data[]` with `number`, `name`, `type`, `type2`, `generationId`, `sprites`).
 - Alternate forms: `https://poochy-dex-api-node-js.vercel.app/api/pokemon-forms`, same shape. Their `generationId` is mostly 0: like in the web app, the one of their species is used. Our own API has priority; the types and pictures it lacks come from `api/known_forms.cpp` and PokéAPI. The forms in no group (`otherForms()`) only appear in the panel of the forms, never in the list.
-- Detail: PokéAPI `https://pokeapi.co/api/v2/pokemon/{number}/`, the species URL that it answers, and `/ability/{name}/`. Always by number, also the forms (from 10001 on): some names in our own API do not exist there. Skip the `moves` array when parsing: it is most of the payload.
+- Detail: PokéAPI `https://pokeapi.co/api/v2/pokemon/{number}/`, the species URL that it answers, and `/ability/{name}/`. Always by number, also the forms (from 10001 on): some names in our own API do not exist there. Skip the `moves` array when parsing: it is most of the payload. A new game needs its name in `localization/names.cpp`.
 - Evolutions: `evolution_chain.url` of `https://pokeapi.co/api/v2/pokemon-species/{number}/`. Only the ways marked as `is_default` are shown. A new item or move needs its name in `localization/names.cpp`.
 - Cries: `https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/{latest,legacy}/{number}.ogg`. Do not trust the `.ogg`: some are MP3 or WAV.
 - Sprites: PNG/JPEG on `i.imgur.com` (128×128 icon, 512×512 Home model). Requires a `User-Agent`. `sugimoriArt` (JPEG, white background) and `globalLinkArt` (PNG) have up to 1000 pixels and only exist for some Pokémon: `gfx/texture_loader` reduces them to 512. The own API has no shiny models from #494 on: those come from the PokéAPI sprites repository.

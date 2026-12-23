@@ -32,6 +32,7 @@ constexpr ActionButtons kActionButtons[] = {
    {Action::ToggleForms, VPAD_BUTTON_Y},
    {Action::ToggleMusic, VPAD_BUTTON_Y},
    {Action::PlayCry, VPAD_BUTTON_L},
+   {Action::ChooseGame, VPAD_BUTTON_DOWN},
    {Action::Retry, VPAD_BUTTON_Y},
    {Action::OpenFilters, VPAD_BUTTON_X},
    {Action::MarkFilter, VPAD_BUTTON_A},

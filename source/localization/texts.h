@@ -35,6 +35,8 @@ constexpr ButtonText kPicture = {{"X: Image", "X: Imagen"}, Text{"1: Image", "1:
 constexpr ButtonText kForms = {{"Y: Forms", "Y: Formas"}, Text{"2: Forms", "2: Formas"}};
 constexpr ButtonText kCry = {{"L: Cry", "L: Grito"}, Text{"↑: Cry", "↑: Grito"}};
 constexpr ButtonText kCryFromPanel = {{"L: Cry", "L: Grito"}, Text{"Cry", "Grito"}};
+constexpr ButtonText kChooseGame = {{"↓: Choose game", "↓: Elegir juego"}};
+constexpr ButtonText kChoose = {{"A: Choose", "A: Elegir"}};
 constexpr ButtonText kBack = {{"B: Back", "B: Volver"}};
 constexpr ButtonText kLanguage = {{"+: Español", "+: English"}};
 constexpr ButtonText kListOnTv = {{"−: List on TV", "−: Lista en TV"}};
@@ -102,6 +104,9 @@ constexpr Text kWeight = {"Weight", "Peso"};
 constexpr Text kAbility = {"Ability", "Habilidad"};
 constexpr Text kHiddenAbility = {"Hidden ability", "Habilidad oculta"};
 constexpr Text kPokedexEntry = {"Pokédex entry", "Descripción Pokédex"};
+
+constexpr Text kChooseGame = {"Choose the game of the Pokédex entry",
+                              "Elige el juego de la descripción Pokédex"};
 
 constexpr Text kStatNames[] = {{"HP", "PS"},            {"Attack", "Ataque"},
                                {"Defense", "Defensa"},  {"Sp. Atk", "At. esp"},

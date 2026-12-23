@@ -60,9 +60,9 @@ void TvScreen::followDetail()
    showSelected();
 }
 
-void TvScreen::choosePicture(PictureKind chosenKind)
+void TvScreen::choose(const DetailChoices &newChoices)
 {
-   pictureKind = chosenKind;
+   choices = newChoices;
 }
 
 // Returns true when the Pokemon is a different one.
@@ -93,7 +93,7 @@ bool TvScreen::isOpen() const
 void TvScreen::draw()
 {
    buttons.clear();
-   view.draw(*shownPokemon, shownPosition, pictureKind, kControls);
+   view.draw(*shownPokemon, shownPosition, choices, kControls);
 }
 
 } // namespace ui

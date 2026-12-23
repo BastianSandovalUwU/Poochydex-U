@@ -544,6 +544,34 @@ Still to check on real hardware:
 - [ ] The volume of the music next to the cries, on the TV and on the GamePad.
 - [ ] That it stops with the HOME menu and comes back, and that it never cuts while many pictures load.
 
+### Pokédex entries of all the games
+
+Added on 2026-12-23, after version 0.1.0, here and in the PS Vita version at the same time. The detail only had the most recent entry; the web app has all of them in a table.
+
+- **A panel with the list of games,** decided by the author, in the place of the ones of the detail. It has every game whose Pokédex has the Pokémon, from the oldest to the most recent one: 38 for Pikachu, and 15 for half of the species. It opens with ↓ on the D-pad, on every controller, or by tapping the entry; the left stick does not open it. Pokémon with only one entry do not have the control.
+- **The entry of the marked game is below the list,** in the same place as in the detail. Moving to a game, or tapping it, is enough to choose it: A and B close the panel, and both keep it.
+- **The choice stays when the Pokémon changes,** like the picture. The ones that are not in that game show their most recent entry, and the next one that is in it shows it again. It is forgotten when the app is closed. The TV shows the same entry, without the list.
+- **No new download:** PokéAPI sends all the entries in the response of the species, which the app already asked for. The details saved by version 0.1.0 only have the last one: they are shown at once, and completed when there is a connection. Without one, they stay as they are.
+- **The texts are cleaned** (`joinLines` in `api/pokeapi.cpp`): the old games split them in lines and pages, and also some of their words. In Spanish, "capu-" and "llo" become "capullo", but "casco-calavera" keeps its hyphen; in English, all the hyphens at the end of a line belong to the word. 11 Spanish texts still have a hyphen in the middle of a word, like "agi-tar": PokéAPI has them like that.
+- **The names of the 38 games** are the official ones, from the tables of PokéAPI, in `localization/names.cpp`.
+
+The new files are `ui/games_panel.{h,cpp}` and `ui/pokedex_entries.{h,cpp}`, the same in both repositories.
+
+| Check, in Cemu 2.6 with scripted buttons | Result |
+|------------------------------------------|--------|
+| Pikachu: open the panel with a tap, tap a game, move, and close it | Correct, and the TV shows the same entry |
+| The next Pokémon, the language, and the picture, with the panel open | It stays open, with the same game or the most recent one |
+| ↓, A, and B on a simulated Wiimote | Correct |
+| The 33,604 texts of the 1025 species, in both languages, read by the code of the app on the Mac, against the tables of PokéAPI | All correct, in order, and the same after saving and reading them |
+| All those texts, measured with the font of the app | They fit in 3 lines or less |
+| A detail saved by version 0.1.0 | Shown at once, and saved again with all its entries |
+| Frames above 20 ms when the panel opens and moves | None |
+
+Checked in Vita3K with the same code: Pokémon with one and two entries, old details without a connection, and the error inside the panel.
+
+Still to check on real hardware:
+- [ ] That the games can be tapped with a finger when there are more than 24: their cells are the smallest of the app.
+
 ## 9. Pending work
 
 The author tested the app on a real Wii U on 2026-12-22 and decided to publish it as a normal release. What is marked below was done after it.
@@ -583,7 +611,7 @@ Easier, because almost everything comes in responses that the app already downlo
 - [ ] Japanese name.
 - [ ] Egg groups. Their official names in both languages need a table.
 - [ ] Regional Pokédex numbers.
-- [ ] Pokédex entries of the other games.
+- [x] Pokédex entries of the other games: see "Pokédex entries of all the games" in section 8.
 - [x] Sugimori and Global Link art: see "Pictures of the detail" in section 8.
 
 More work:

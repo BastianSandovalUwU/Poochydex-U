@@ -8,7 +8,6 @@
 #include "gfx/texture_loader.h"
 #include "input/gamepad.h"
 #include "ui/detail_view.h"
-#include "ui/pokemon_pictures.h"
 #include "ui/pokemon_selection.h"
 #include "ui/settings.h"
 #include "ui/touch_buttons.h"
@@ -30,7 +29,7 @@ public:
    void followDetail();
 
    // The same as on the GamePad.
-   void choosePicture(PictureKind chosenKind);
+   void choose(const DetailChoices &newChoices);
 
    void useLayout(input::ButtonLayout layout);
 
@@ -52,7 +51,7 @@ private:
    // A copy, because the list can be replaced.
    std::optional<api::PokemonSummary> shownPokemon;
    std::string shownPosition;
-   PictureKind pictureKind = PictureKind::Home;
+   DetailChoices choices;
    std::string lastSelectedName;
    float restSeconds = 0;
 };

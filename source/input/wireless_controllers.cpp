@@ -26,6 +26,7 @@ constexpr ActionButtons kWiimoteMovements[] = {
    {Action::MoveUp, WPAD_BUTTON_UP},
    {Action::PlayCry, WPAD_BUTTON_UP},
    {Action::MoveDown, WPAD_BUTTON_DOWN},
+   {Action::ChooseGame, WPAD_BUTTON_DOWN},
 };
 
 // The same buttons while B is held.
@@ -58,6 +59,7 @@ constexpr ActionButtons kClassicButtons[] = {
    {Action::ToggleForms, WPAD_CLASSIC_BUTTON_Y},
    {Action::ToggleMusic, WPAD_CLASSIC_BUTTON_Y},
    {Action::PlayCry, WPAD_CLASSIC_BUTTON_L},
+   {Action::ChooseGame, WPAD_CLASSIC_BUTTON_DOWN},
    {Action::Retry, WPAD_CLASSIC_BUTTON_Y},
    {Action::OpenFilters, WPAD_CLASSIC_BUTTON_X},
    {Action::MarkFilter, WPAD_CLASSIC_BUTTON_A},
