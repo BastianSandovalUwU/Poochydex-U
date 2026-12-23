@@ -33,6 +33,8 @@ constexpr ButtonText kNextFromPanel = {{"ZR: Next", "ZR: Siguiente"},
                                        Text{"Next", "Siguiente"}};
 constexpr ButtonText kPicture = {{"X: Image", "X: Imagen"}, Text{"1: Image", "1: Imagen"}};
 constexpr ButtonText kForms = {{"Y: Forms", "Y: Formas"}, Text{"2: Forms", "2: Formas"}};
+constexpr ButtonText kCry = {{"L: Cry", "L: Grito"}, Text{"↑: Cry", "↑: Grito"}};
+constexpr ButtonText kCryFromPanel = {{"L: Cry", "L: Grito"}, Text{"Cry", "Grito"}};
 constexpr ButtonText kBack = {{"B: Back", "B: Volver"}};
 constexpr ButtonText kLanguage = {{"+: Español", "+: English"}};
 constexpr ButtonText kListOnTv = {{"−: List on TV", "−: Lista en TV"}};
@@ -81,6 +83,12 @@ constexpr PictureTexts kSugimori = {{"Sugimori", "Sugimori"},
 constexpr PictureTexts kGlobalLink = {{"Global Link", "Global Link"},
                                       {"Loading Global Link...", "Cargando Global Link..."},
                                       {"Global Link not available", "Global Link no disponible"}};
+
+// The cries of a Pokemon, and why one does not play. They go below a small button.
+constexpr Text kCurrentCry = {"Current", "Actual"};
+constexpr Text kOldCry = {"Previous", "Antiguo"};
+constexpr Text kCryOffline = {"Offline", "Sin red"};
+constexpr Text kCryFailed = {"Error", "Error"};
 
 constexpr Text kHeight = {"Height", "Altura"};
 constexpr Text kWeight = {"Weight", "Peso"};

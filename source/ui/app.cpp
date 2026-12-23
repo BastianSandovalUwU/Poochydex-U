@@ -68,6 +68,7 @@ void App::updateDetail(input::Gamepad &gamepad)
       return;
    }
    openView = View::List;
+   detailScreen.close();
    selection.returnToList();
    listScreen.open();
 }

@@ -67,9 +67,13 @@ source/
   api/detail_loader.{h,cpp}   loads the details: one thread for the SD card, another for PokéAPI
   api/evolution_family.h      the members of a family and how each one evolves
   api/evolution_loader.{h,cpp} loads the families on a worker thread, only when they are opened
+  api/cry.h                   the two kinds of cry
+  api/cry_loader.{h,cpp}      loads and decodes one cry at a time on a worker thread
   api/fetch.{h,cpp}           GET that answers a load failure, shared by the loaders
   api/load_failure.h          why something could not be loaded
   api/json.{h,cpp}            helpers over jansson
+  audio/sound_decoder.{h,cpp} Ogg Vorbis, MP3, or WAV file -> samples, by its contents
+  audio/speaker.{h,cpp}       plays the samples with SDL, only on the main thread
   cache/sd_cache.{h,cpp}      files under fs:/vol/external01/poochydex/
   gfx/renderer.{h,cpp}        SDL window of a screen, system font, cached text, drawing
   gfx/texture_loader.{h,cpp}  image URL -> texture, with worker threads and SD cache
@@ -98,6 +102,8 @@ source/
   ui/detail_screen.{h,cpp}    the detail on the GamePad: its controls and what it loads
   ui/detail_view.{h,cpp}      draws the detail on both screens; its parts are ui/detail_card and
                               ui/stats_table
+  ui/cry_button.{h,cpp}       the speaker of the card, on the GamePad
+  ui/cry_player.{h,cpp}       when each cry plays, which one is next, and its state
   ui/evolution_panel.{h,cpp}  the family, in the place of the panels of the detail
   ui/forms_panel.{h,cpp}      the other forms, in the same place
   ui/evolution_label.{h,cpp}  what a Pokémon needs to evolve, as a text
@@ -108,6 +114,8 @@ source/
 assets/icon.png       icon of the Wii U Menu (128x128, without transparency)
 assets/splash_*.png   what each screen shows while the app loads (TV 1280x720, GamePad 854x480)
 data/cacert.pem       embedded root certificates (refresh from https://curl.se/ca/cacert.pem)
+third_party/          audio decoders, without changes. Only `decoders.c` compiles them; the code
+                      includes `decoders.h`
 LICENSE               MIT License, for the code of this project
 THIRD_PARTY_LICENSES.txt licenses of the libraries inside the app: update it when one changes
 ```
@@ -118,6 +126,7 @@ THIRD_PARTY_LICENSES.txt licenses of the libraries inside the app: update it whe
 - Alternate forms: `https://poochy-dex-api-node-js.vercel.app/api/pokemon-forms`, same shape. Their `generationId` is mostly 0: like in the web app, the one of their species is used. Our own API has priority; the types and pictures it lacks come from `api/known_forms.cpp` and PokéAPI. The forms in no group (`otherForms()`) only appear in the panel of the forms, never in the list.
 - Detail: PokéAPI `https://pokeapi.co/api/v2/pokemon/{number}/`, the species URL that it answers, and `/ability/{name}/`. Always by number, also the forms (from 10001 on): some names in our own API do not exist there. Skip the `moves` array when parsing: it is most of the payload.
 - Evolutions: `evolution_chain.url` of `https://pokeapi.co/api/v2/pokemon-species/{number}/`. Only the ways marked as `is_default` are shown. A new item or move needs its name in `localization/names.cpp`.
+- Cries: `https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/{latest,legacy}/{number}.ogg`. Do not trust the `.ogg`: some are MP3 or WAV.
 - Sprites: PNG/JPEG on `i.imgur.com` (128×128 icon, 512×512 Home model). Requires a `User-Agent`. `sugimoriArt` (JPEG, white background) and `globalLinkArt` (PNG) have up to 1000 pixels and only exist for some Pokémon: `gfx/texture_loader` reduces them to 512. The own API has no shiny models from #494 on: those come from the PokéAPI sprites repository.
 
 ## Plan
@@ -130,4 +139,4 @@ Summary only; details in [PLAN.md](PLAN.md).
 - [x] **Phase 3**: filters, es/en language toggle, touchscreen, dual screen, evolution chain, Wiimote / Classic / Pro Controller. Checked in Cemu and on a real Wii U, except the wireless controllers, not confirmed there yet.
 - [x] **Version 0.1.0**: published on 2026-12-22. The rest of the pending work is in section 9 of PLAN.md.
 - [ ] **PS Vita port**: started on 2026-12-22 in its own repository, `poochydex-vita`, which has its own plan.
-- Out of scope for now: moves, locations, cries, camera, login, hunts, music, profile.
+- Out of scope for now: moves, locations, camera, login, hunts, music, profile.

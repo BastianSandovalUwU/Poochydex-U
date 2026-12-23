@@ -23,6 +23,7 @@ constexpr ActionButtons kWiimoteButtons[] = {
 
 constexpr ActionButtons kWiimoteMovements[] = {
    {Action::MoveUp, WPAD_BUTTON_UP},
+   {Action::PlayCry, WPAD_BUTTON_UP},
    {Action::MoveDown, WPAD_BUTTON_DOWN},
 };
 
@@ -54,6 +55,7 @@ constexpr ActionButtons kClassicButtons[] = {
    {Action::ToggleLanguage, WPAD_CLASSIC_BUTTON_PLUS},
    {Action::ToggleTv, WPAD_CLASSIC_BUTTON_MINUS},
    {Action::ToggleForms, WPAD_CLASSIC_BUTTON_Y},
+   {Action::PlayCry, WPAD_CLASSIC_BUTTON_L},
    {Action::Retry, WPAD_CLASSIC_BUTTON_Y},
    {Action::OpenFilters, WPAD_CLASSIC_BUTTON_X},
    {Action::MarkFilter, WPAD_CLASSIC_BUTTON_A},

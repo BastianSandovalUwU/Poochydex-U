@@ -52,6 +52,7 @@ All sprites are hosted on `i.imgur.com`: icons are 128×128 PNG (~12 KB), Home m
 | JSON | jansson | `ppc-jansson` |
 | Graphics | SDL2 + SDL2_image (PNG/JPEG) | `wiiu-sdl2`, `wiiu-sdl2_image` |
 | Text | SDL2_ttf with the Wii U system font (`OSGetSharedData(OS_SHAREDDATATYPE_FONT_STANDARD, ...)` in `coreinit/memory.h`) so no font file has to be bundled | `wiiu-sdl2_ttf` |
+| Sound | SDL2, with stb_vorbis and dr_mp3 inside the repository | `wiiu-sdl2` |
 | Input | VPAD (GamePad); KPAD (Wiimote, Classic Controller, and Pro Controller) | wut |
 | Cache | Files on the SD card under `fs:/vol/external01/poochydex/` | wut devoptab |
 
@@ -63,7 +64,7 @@ All sprites are hosted on `i.imgur.com`: icons are 128×128 PNG (~12 KB), Home m
 - **Moves.** The Angular app fires one request per move (often 100+) with `forkJoin`; on the Wii U that would take minutes. It is also the largest and most complex UI (500 lines of TS, 314 of HTML). If it comes back later, two options:
   1. Lightweight: show only move name + learn level, which are already in `/pokemon/{name}` (no extra requests).
   2. Full: add an endpoint to the Poochydex API that returns moves already resolved (localized name, type, level) in one call; this would also speed up the Angular app.
-- Locations, cries, camera scan, login/auth, hunts, music, profile, CRUD screens, sprite gallery.
+- Locations, camera scan, login/auth, hunts, music, profile, CRUD screens, sprite gallery.
 
 ## 5. Phase 0: done
 
@@ -481,6 +482,39 @@ The size of the cells depends on how many forms there are: from 2 to 6 in most c
 Still to check on real hardware:
 - [ ] How long the models of the panel take to appear, and whether moving stays smooth meanwhile.
 
+### Cries
+
+Added on 2026-12-23, after version 0.1.0, here and in the PS Vita version at the same time. The detail plays the same two cries as the web app.
+
+- **One button for both,** decided by the author: L on the GamePad and on the Classic and Pro Controllers, ↑ on the Wiimote, or tapping the speaker of the card. With a panel open, ↑ moves between its cells, so the Wiimote has to close it first. It plays the old cry, then the current one, and so on. The ones without an old cry repeat the current one.
+- **The current cry plays on its own when a Pokémon is shown,** asked for by the author on the same day; the web app only plays it with its buttons. It is immediate when the detail opens. When the Pokémon changes inside the detail, also from the evolutions or the forms, it waits 0.4 s (`CryPlayer::playSoon`), so that the ones that are only passed by are neither heard nor downloaded.
+- **The cry stops** when the Pokémon changes or when the detail is closed.
+- **The speaker is between the height and the weight,** and the types moved up 10 pixels to give it room. It turns yellow while it plays, and the text below says which cry it is, or why it does not play. It is not on the TV: there, the same button changes the page of the list.
+- **The files are the ones of PokéAPI** (`cryUrl` in `api/pokeapi.cpp`), about 14 KB each. All the Pokémon and forms of the app have the current one. The old one exists up to #649 and for the forms 10001 to 10024 (`hasOldCry`).
+- **Their names lie:** all of them end in `.ogg`, but 78 are MP3 and 24 are WAV. `audio/sound_decoder` looks at the contents. SDL reads the WAV files, and two small decoders inside the repository read the others: stb_vorbis and dr_mp3, in `third_party/`. They need no package, and both repositories have the same ones.
+- **Downloaded when they are going to play,** and saved in `cries/`, so that they also play offline. After a failure, the same button connects again.
+- **SDL sends the sound to the TV and to the GamePad** (`audio/speaker`). The audio is opened with the first cry, so it does not delay the start of the app.
+
+The sound that SDL gives to the console was recorded and compared with the original files.
+
+| Check, in Cemu 2.6 with scripted buttons | Result |
+|------------------------------------------|--------|
+| Pikachu (MP3), Charizard (Ogg), Mega Charizard X (MP3), and Heat Rotom (its old cry is WAV) | The same sound as the file |
+| Current, old, and current again; with L, with a tap, and with a simulated Wiimote | Correct |
+| Changing Pokémon and closing the detail in the middle of a cry | It stops |
+| ↑ on the Wiimote with the forms open | It moves, and nothing plays |
+| The 1962 cries in Ogg and MP3, decoded on the Mac | All of them, from 0.2 to 3.8 s. The slowest takes 6 ms there |
+| The 24 cries in WAV | Only their headers: all have 16 bits and one channel, like the one of Heat Rotom, which was played in Cemu |
+| 236,000 damaged files, looking for undefined behavior and invalid memory accesses | No errors |
+| On its own: opening the detail, the next Pokémon, a member of the evolutions, and a form | The current cry of each one, once |
+| Six Pokémon in a row, and ZR held down for 2 s | Only the last one is heard |
+| L before the 0.4 s have passed; closing the detail before they have passed | It plays at once and only once; nothing plays |
+| Frames above 20 ms when the detail opens and the first cry plays | None |
+
+Still to check on real hardware:
+- [ ] That it is heard on the TV and on the GamePad, without noise, and at a good volume.
+- [ ] What happens with the sound when the HOME menu opens in the middle of a cry.
+
 ## 9. Pending work
 
 The author tested the app on a real Wii U on 2026-12-22 and decided to publish it as a normal release. What is marked below was done after it.
@@ -526,7 +560,7 @@ Easier, because almost everything comes in responses that the app already downlo
 More work:
 - [x] Varieties of the Pokémon: see "Other forms" in section 8.
 - [ ] Sprite gallery.
-- [ ] Cries.
+- [x] Cries: see "Cries" in section 8.
 - [ ] Locations.
 - [ ] Moves, with one of the two options of section 4.
 

@@ -32,7 +32,7 @@ It also works in the [Cemu](https://cemu.info/) emulator: see [Running](#running
 | 3 | Evolution chain | ✅ Done |
 | 3 | Wiimote, Classic Controller, and Pro Controller | ✅ Works in Cemu, real hardware pending |
 
-The app opens on the list of all 1025 Pokémon, and each one has its own detail screen. The filters reduce the list to some generations, and add the Alola, Galar, Paldea, Hisui, Gigantamax, and Mega forms to it. The detail screen also shows the evolution family, with what each one needs to evolve, and the other forms of the Pokémon. Everything is saved on the SD card (`SD:/poochydex/`), so what has already been seen loads right away and also works offline.
+The app opens on the list of all 1025 Pokémon, and each one has its own detail screen. The filters reduce the list to some generations, and add the Alola, Galar, Paldea, Hisui, Gigantamax, and Mega forms to it. The detail screen also shows the evolution family, with what each one needs to evolve, and the other forms of the Pokémon, and it plays the cry of each Pokémon when it is shown. Everything is saved on the SD card (`SD:/poochydex/`), so what has already been seen loads right away and also works offline.
 
 The list is on the GamePad, and the TV shows the detail of the selected Pokémon. The − button changes to the same picture on both screens, and back.
 
@@ -41,7 +41,7 @@ It starts in Spanish. The + button switches between Spanish and English at any t
 | Control | In the list | In the filters | In the detail screen |
 |---------|-------------|----------------|----------------------|
 | D-pad / left stick | Move the selection | Move between the filters | Left / right: previous / next Pokémon. With the evolutions or the forms open, move between them |
-| L / R | Previous / next page | | |
+| L / R | Previous / next page | | L: old cry; again, the current one |
 | A | Open the selected Pokémon | Mark or unmark the filter | Show the evolutions; there and in the forms, open the selected one |
 | B | | Close the filters | Close the evolutions or the forms; back to the list |
 | X | Open the filters | Close the filters | Next picture: Home model, shiny, Sugimori, Global Link |
@@ -57,7 +57,7 @@ The Pro Controller and the Classic Controller have the same buttons as the GameP
 |---------|---------|------------------|
 | X | 1 | |
 | Y | 2 | |
-| L / R | B + D-pad up / down | C / Z |
+| L / R | B + D-pad up / down. For the cry, only D-pad up | C / Z, except for the cry |
 | ZL / ZR | D-pad left / right | C / Z |
 | Left stick | | Stick |
 
@@ -67,7 +67,7 @@ Everything can also be done on the touchscreen of the GamePad, except exiting:
 
 | Gesture | In the list | In the filters | In the detail screen |
 |---------|-------------|----------------|----------------------|
-| Tap | Open that Pokémon | Mark or unmark that filter; outside the panel, close it | On the picture: next picture. On an evolution or a form: open it |
+| Tap | Open that Pokémon | Mark or unmark that filter; outside the panel, close it | On the picture: next picture. On the speaker: cry. On an evolution or a form: open it |
 | Drag up or down | Move the list. The bar on the right goes through it faster | | |
 | Swipe left / right | | | Next / previous Pokémon |
 
@@ -112,6 +112,7 @@ The console or emulator needs internet access and the **correct date and time**;
 source/
   main.cpp            entry point and main loop
   api/                Poochydex API and PokéAPI: requests, parsing, and background loading
+  audio/              decoding and playing sounds
   cache/              files saved on the SD card
   gfx/                SDL2 windows of both screens, text, shapes, and background image loading
   input/              buttons of all the controllers, and touchscreen
@@ -124,6 +125,8 @@ assets/
   splash_*.png        what each screen shows while the app loads
 data/
   cacert.pem          Mozilla root certificates, embedded in the executable
+third_party/
+  stb_vorbis.c, dr_mp3.h  audio decoders
 CMakeLists.txt
 LICENSE                   MIT License, for the code of this project
 THIRD_PARTY_LICENSES.txt  licenses of the libraries inside the app
@@ -132,7 +135,7 @@ THIRD_PARTY_LICENSES.txt  licenses of the libraries inside the app
 ## Data sources
 
 - [Poochydex API](https://poochy-dex-api-node-js.vercel.app/api/pokemon): list of Pokémon and of their alternate forms, and their sprites.
-- [PokéAPI](https://pokeapi.co/): details for each Pokémon and species, the evolution families, the shiny models from #494 on, and the types and sprites that the Poochydex API lacks for the alternate forms.
+- [PokéAPI](https://pokeapi.co/): details for each Pokémon and species, the evolution families, the cries, the shiny models from #494 on, and the types and sprites that the Poochydex API lacks for the alternate forms.
 - Root certificates: [Mozilla bundle published by curl](https://curl.se/docs/caextract.html).
 
 ## License

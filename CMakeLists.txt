@@ -53,9 +53,12 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE source)
+target_include_directories(${PROJECT_NAME} SYSTEM PRIVATE third_party)
 
 target_sources(${PROJECT_NAME} PRIVATE
+	third_party/decoders.c
 	source/main.cpp
+	source/api/cry_loader.cpp
 	source/api/detail_loader.cpp
 	source/api/evolution_loader.cpp
 	source/api/fetch.cpp
@@ -65,6 +68,8 @@ target_sources(${PROJECT_NAME} PRIVATE
 	source/api/pokemon_catalog.cpp
 	source/api/pokemon_detail.cpp
 	source/api/poochydex_api.cpp
+	source/audio/sound_decoder.cpp
+	source/audio/speaker.cpp
 	source/cache/sd_cache.cpp
 	source/gfx/renderer.cpp
 	source/gfx/shapes.cpp
@@ -77,6 +82,8 @@ target_sources(${PROJECT_NAME} PRIVATE
 	source/net/network.cpp
 	source/platform/worker_thread.cpp
 	source/ui/app.cpp
+	source/ui/cry_button.cpp
+	source/ui/cry_player.cpp
 	source/ui/detail_card.cpp
 	source/ui/detail_screen.cpp
 	source/ui/detail_view.cpp
@@ -101,3 +108,6 @@ target_sources(${PROJECT_NAME} PRIVATE
 	source/ui/tv_screen.cpp
 	source/ui/type_badges.cpp
 )
+
+# The warnings of the audio decoders are not ours to fix.
+set_source_files_properties(third_party/decoders.c PROPERTIES COMPILE_OPTIONS -w)

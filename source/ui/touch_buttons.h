@@ -38,6 +38,9 @@ public:
               const SDL_FRect &area, gfx::TextAlignment alignment,
               SDL_Color textColor = kTextColor);
 
+   // With the names of the buttons of the last controller used.
+   const char *labelOf(const Control &control, localization::Language language) const;
+
 private:
    struct Button {
       SDL_FRect touchArea;
@@ -45,7 +48,6 @@ private:
    };
 
    bool isButton(const Control &control) const;
-   const char *labelOf(const Control &control, localization::Language language) const;
    float widthOf(const Control &control, localization::Language language);
    void drawControl(const Control &control, localization::Language language,
                     const SDL_FRect &area, SDL_Color textColor);
