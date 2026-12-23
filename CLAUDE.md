@@ -86,6 +86,7 @@ source/
   net/network.{h,cpp}         internet connection (nn::ac)
   platform/worker_thread.{h,cpp} priority of the worker threads
   ui/app.{h,cpp}              has the screens and decides which one is open
+  ui/pokemon_pictures.{h,cpp} the pictures of the detail: which ones a Pokémon has, and the next one
   ui/pokemon_filter.{h,cpp}   which generations and forms are marked, and what they accept
   ui/pokemon_selection.{h,cpp} the Pokémon that pass the filter and the selected one, shared by
                               the screens
@@ -115,7 +116,7 @@ THIRD_PARTY_LICENSES.txt licenses of the libraries inside the app: update it whe
 - Alternate forms: `https://poochy-dex-api-node-js.vercel.app/api/pokemon-forms`, same shape. Their `generationId` is mostly 0: like in the web app, the one of their species is used. Our own API has priority; the types and pictures it lacks come from `api/known_forms.cpp` and PokéAPI.
 - Detail: PokéAPI `https://pokeapi.co/api/v2/pokemon/{number}/`, the species URL that it answers, and `/ability/{name}/`. Always by number, also the forms (from 10001 on): some names in our own API do not exist there. Skip the `moves` array when parsing: it is most of the payload.
 - Evolutions: `evolution_chain.url` of `https://pokeapi.co/api/v2/pokemon-species/{number}/`. Only the ways marked as `is_default` are shown. A new item or move needs its name in `localization/names.cpp`.
-- Sprites: PNG/JPEG on `i.imgur.com` (128×128 icon, 512×512 Home model). Requires a `User-Agent`. The own API has no shiny models from #494 on: those come from the PokéAPI sprites repository.
+- Sprites: PNG/JPEG on `i.imgur.com` (128×128 icon, 512×512 Home model). Requires a `User-Agent`. `sugimoriArt` (JPEG, white background) and `globalLinkArt` (PNG) have up to 1000 pixels and only exist for some Pokémon: `gfx/texture_loader` reduces them to 512. The own API has no shiny models from #494 on: those come from the PokéAPI sprites repository.
 
 ## Plan
 

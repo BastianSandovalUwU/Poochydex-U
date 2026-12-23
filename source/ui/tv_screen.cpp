@@ -41,7 +41,6 @@ TvScreen::TvScreen(gfx::Renderer &targetRenderer, gfx::TextureLoader &imageLoade
 
 void TvScreen::followList(const input::Gamepad &gamepad, float elapsedSeconds)
 {
-   hasShinyModel = false;
    if (selection.isEmpty()) return;
 
    // A button that is held takes a while to repeat its movement.
@@ -56,10 +55,14 @@ void TvScreen::followList(const input::Gamepad &gamepad, float elapsedSeconds)
    if (canRetry && gamepad.isPressed(input::Action::Retry)) detailLoader.retry();
 }
 
-void TvScreen::followDetail(bool isShiny)
+void TvScreen::followDetail()
 {
    showSelected();
-   hasShinyModel = isShiny;
+}
+
+void TvScreen::choosePicture(PictureKind chosenKind)
+{
+   pictureKind = chosenKind;
 }
 
 // Returns true when the Pokemon is a different one.
@@ -90,7 +93,7 @@ bool TvScreen::isOpen() const
 void TvScreen::draw()
 {
    buttons.clear();
-   view.draw(*shownPokemon, shownPosition, hasShinyModel, kControls);
+   view.draw(*shownPokemon, shownPosition, pictureKind, kControls);
 }
 
 } // namespace ui

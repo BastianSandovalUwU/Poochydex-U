@@ -20,7 +20,7 @@ std::vector<Control> availableControls(bool hasOpenEvolutions)
       {hasOpenEvolutions ? texts::controls::kNextFromEvolutions : texts::controls::kNext,
        input::Action::NextPokemon},
       hasOpenEvolutions ? openControl : evolutionsControl,
-      {texts::controls::kShiny, input::Action::ToggleShiny},
+      {texts::controls::kPicture, input::Action::NextPicture},
       {texts::controls::kLanguage, input::Action::ToggleLanguage},
       {texts::controls::kBack, input::Action::Back},
       {texts::controls::kExit, std::nullopt},
@@ -55,7 +55,6 @@ void DetailScreen::open()
 
 void DetailScreen::showSelected()
 {
-   hasShinyModel = false;
    requestDetails();
    if (isEvolutionPanelOpen) evolutionPanel.open();
 }
@@ -76,7 +75,9 @@ void DetailScreen::update(input::Gamepad &gamepad)
    updateEvolutions(gamepad);
    if (selection.selected().pokeApiName != requestedName) showSelected();
 
-   if (gamepad.isPressed(Action::ToggleShiny)) hasShinyModel = !hasShinyModel;
+   if (gamepad.isPressed(Action::NextPicture)) {
+      pictureKind = nextPicture(selection.selected(), pictureKind);
+   }
    const bool canRetry = detailLoader.failure(requestedName).has_value();
    if (canRetry && gamepad.isPressed(Action::Retry)) detailLoader.retry();
 }
@@ -106,7 +107,7 @@ void DetailScreen::handleTouch(input::Gamepad &gamepad)
    const input::TouchScreen &touchScreen = gamepad.touchScreen();
    if (touchScreen.isSwipedRight(kSwipeArea)) gamepad.press(Action::PreviousPokemon);
    if (touchScreen.isSwipedLeft(kSwipeArea)) gamepad.press(Action::NextPokemon);
-   if (touchScreen.isTapped(DetailView::kCardArea)) gamepad.press(Action::ToggleShiny);
+   if (touchScreen.isTapped(DetailView::kCardArea)) gamepad.press(Action::NextPicture);
 }
 
 void DetailScreen::requestDetails()
@@ -121,13 +122,16 @@ void DetailScreen::requestDetails()
    detailLoader.request(std::move(pokeApiNames));
 }
 
-// They wait for the model on screen, so that they do not slow down its download.
-void DetailScreen::preloadNeighborModels()
+// They wait for the picture on screen, so that they do not slow down its download.
+void DetailScreen::preloadNeighborPictures()
 {
-   if (!textureLoader.find(selection.selected().homeUrl)) return;
+   const auto shownUrl = [this](const api::PokemonSummary &pokemon) {
+      return pictureUrl(pokemon, availablePicture(pokemon, pictureKind));
+   };
+   if (!textureLoader.findLoaded(shownUrl(selection.selected()))) return;
    for (int distance : kPreloadedNeighbors) {
       const api::PokemonSummary *neighbor = selection.neighbor(distance);
-      if (neighbor) textureLoader.find(neighbor->homeUrl);
+      if (neighbor) textureLoader.find(shownUrl(*neighbor));
    }
 }
 
@@ -135,12 +139,12 @@ void DetailScreen::draw()
 {
    const std::vector<Control> controls = availableControls(isEvolutionPanelOpen);
    if (isEvolutionPanelOpen) {
-      view.drawWithoutPanels(selection.selected(), positionOf(selection), hasShinyModel, controls);
+      view.drawWithoutPanels(selection.selected(), positionOf(selection), pictureKind, controls);
       evolutionPanel.draw();
    } else {
-      view.draw(selection.selected(), positionOf(selection), hasShinyModel, controls);
+      view.draw(selection.selected(), positionOf(selection), pictureKind, controls);
    }
-   preloadNeighborModels();
+   preloadNeighborPictures();
 }
 
 bool DetailScreen::hasOpenEvolutions() const
@@ -148,9 +152,9 @@ bool DetailScreen::hasOpenEvolutions() const
    return isEvolutionPanelOpen;
 }
 
-bool DetailScreen::isShiny() const
+PictureKind DetailScreen::chosenPicture() const
 {
-   return hasShinyModel;
+   return pictureKind;
 }
 
 } // namespace ui

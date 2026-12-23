@@ -134,7 +134,7 @@ Still to check on real hardware:
 Goal: see everything about one Pokémon, one button away from the list.
 
 What it does:
-- A opens the selected Pokémon and B goes back to the list, with the last viewed one selected. ZL / ZR go to the previous / next one and repeat while held. X toggles normal / shiny, and changing the Pokémon returns to normal. Y tries again after an error, also in the list.
+- A opens the selected Pokémon and B goes back to the list, with the last viewed one selected. ZL / ZR go to the previous / next one and repeat while held. X changes the picture (only normal / shiny until version 0.1.0; see "Pictures of the detail" in section 8). Y tries again after an error, also in the list.
 - Left: a big version of the Poké Ball card with the Home model, types, height, and weight. Right: the six stats with the colors and bar widths of the web app, their total, the abilities (hidden one marked), and the most recent Pokédex entry with its game.
 - Name and types appear at once, because the list already has them. The first time, the rest takes 3 to 5 requests: `/pokemon/{number}/`, `/pokemon-species/{number}/`, and `/ability/{name}/` for each ability not saved yet. The next and previous Pokémon are loaded in advance, with their models.
 - Only the fields used are saved, in English and Spanish: `pokemon/0006.json` (about 800 bytes) and `abilities/blaze.json`. Saved Pokémon open without internet.
@@ -431,9 +431,33 @@ Still to check on real hardware:
 - The direction and the distance of the sticks.
 - That their HOME button opens the menu, and that they still work after closing it.
 
+### Pictures of the detail
+
+Added on 2026-12-23, after version 0.1.0, here and in the PS Vita version at the same time. The detail can show the same four pictures as the web app.
+
+- **One button for all of them:** X (1 on the Wiimote), or tapping the picture. It goes through the Home model, shiny, Sugimori, and Global Link, in the order of the web app and without the ones that the Pokémon does not have. For a Pokémon that only has the first two, it works as before.
+- **The choice stays when the Pokémon changes,** decided by the author. The ones that do not have that picture show the Home model, and the next one that has it shows it again. It also stays when going back to the list, and the TV follows it. It is forgotten when the app is closed.
+- **New pictures appear on their own:** the app downloads the whole list each time it starts. Today #1 to #386 have both artworks, and no alternate form has them. Only a new kind of picture needs a change in the app.
+- **White frame for Sugimori:** those are JPEG files with a white background, which would look cut out over the card. Removing the background could also remove the white parts of the drawing.
+- **Artworks are reduced to 512 pixels** (`kMaximumImageSize` in `gfx/texture_loader.cpp`), the size of the Home models, by the worker thread that decodes them. They have up to 1000 pixels, which would take almost 4 times the memory and the time to upload.
+- **Only the chosen picture is downloaded,** also for the neighbors. While it loads, the Home model stays if it was already there; otherwise, the icon is shown. The Home model is only downloaded to replace a picture that fails.
+- **A texture that is scaled no longer gets a dark line in its corners:** `Renderer::createRoundedRect` starts from transparent white instead of transparent black. It was seen in the white frame on the Vita.
+
+The new files are `ui/pokemon_pictures.{h,cpp}`, the same in both repositories.
+
+| Check, in Cemu 2.6 with scripted buttons | Result |
+|------------------------------------------|--------|
+| The four pictures of Pikachu, with X and with a tap, on the GamePad and on the TV | Correct |
+| Sugimori in #386, next to #387, which does not have it, and back | Sugimori, Home, and Sugimori |
+| Back to the list with Sugimori chosen, and another Pokémon | The TV and the detail show its Sugimori |
+| Button 1 of a simulated Wiimote | Next picture, and the text says "1: Imagen" |
+
+Still to check on real hardware:
+- [ ] How long an artwork takes to appear, and whether the change of Pokémon stays smooth meanwhile.
+
 ## 9. Pending work
 
-The author tested the app on a real Wii U on 2026-12-22 and decided to publish it as a normal release. Nothing of the rest has been started.
+The author tested the app on a real Wii U on 2026-12-22 and decided to publish it as a normal release. What is marked below was done after it.
 
 ### Details to confirm on a real Wii U
 
@@ -471,7 +495,7 @@ Easier, because almost everything comes in responses that the app already downlo
 - [ ] Egg groups. Their official names in both languages need a table.
 - [ ] Regional Pokédex numbers.
 - [ ] Pokédex entries of the other games.
-- [ ] Sugimori and Global Link art, which the list of the Poochydex API has for some Pokémon.
+- [x] Sugimori and Global Link art: see "Pictures of the detail" in section 8.
 
 More work:
 - [ ] Varieties of the Pokémon.

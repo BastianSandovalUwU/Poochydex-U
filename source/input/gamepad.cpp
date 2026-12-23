@@ -26,7 +26,7 @@ constexpr ActionButtons kActionButtons[] = {
    {Action::NextPokemon, VPAD_BUTTON_ZR},
    {Action::Open, VPAD_BUTTON_A},
    {Action::Back, VPAD_BUTTON_B},
-   {Action::ToggleShiny, VPAD_BUTTON_X},
+   {Action::NextPicture, VPAD_BUTTON_X},
    {Action::ToggleLanguage, VPAD_BUTTON_PLUS},
    {Action::ToggleTv, VPAD_BUTTON_MINUS},
    {Action::Retry, VPAD_BUTTON_Y},

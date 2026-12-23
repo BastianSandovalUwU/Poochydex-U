@@ -73,10 +73,11 @@ void App::updateDetail(input::Gamepad &gamepad)
 
 void App::updateTv(const input::Gamepad &gamepad, float elapsedSeconds)
 {
+   tvScreen.choosePicture(detailScreen.chosenPicture());
    if (settings.isListOnTv()) {
       tvScreen.close();
    } else if (openView == View::Detail) {
-      tvScreen.followDetail(detailScreen.isShiny());
+      tvScreen.followDetail();
    } else {
       tvScreen.followList(gamepad, elapsedSeconds);
    }

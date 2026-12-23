@@ -8,6 +8,7 @@
 #include "gfx/texture_loader.h"
 #include "input/gamepad.h"
 #include "ui/detail_view.h"
+#include "ui/pokemon_pictures.h"
 #include "ui/pokemon_selection.h"
 #include "ui/settings.h"
 #include "ui/touch_buttons.h"
@@ -26,7 +27,10 @@ public:
    void followList(const input::Gamepad &gamepad, float elapsedSeconds);
 
    // While the GamePad has the detail, whose screen already loads it.
-   void followDetail(bool isShiny);
+   void followDetail();
+
+   // The same as on the GamePad.
+   void choosePicture(PictureKind chosenKind);
 
    void useLayout(input::ButtonLayout layout);
 
@@ -48,7 +52,7 @@ private:
    // A copy, because the list can be replaced.
    std::optional<api::PokemonSummary> shownPokemon;
    std::string shownPosition;
-   bool hasShinyModel = false;
+   PictureKind pictureKind = PictureKind::Home;
    std::string lastSelectedName;
    float restSeconds = 0;
 };

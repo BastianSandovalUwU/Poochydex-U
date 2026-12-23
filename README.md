@@ -44,7 +44,7 @@ It starts in Spanish. The + button switches between Spanish and English at any t
 | L / R | Previous / next page | | |
 | A | Open the selected Pokémon | Mark or unmark the filter | Show the evolutions; there, open the selected one |
 | B | | Close the filters | Close the evolutions; back to the list |
-| X | Open the filters | Close the filters | Normal / shiny |
+| X | Open the filters | Close the filters | Next picture: Home model, shiny, Sugimori, Global Link |
 | Y | Try again after a connection error | Remove all the filters | Try again after a connection error |
 | ZL / ZR | | | Previous / next Pokémon |
 | − | TV: detail / same picture | TV: detail / same picture | TV: detail / same picture |
@@ -67,7 +67,7 @@ Everything can also be done on the touchscreen of the GamePad, except exiting:
 
 | Gesture | In the list | In the filters | In the detail screen |
 |---------|-------------|----------------|----------------------|
-| Tap | Open that Pokémon | Mark or unmark that filter; outside the panel, close it | On the picture: normal / shiny. On an evolution: open it |
+| Tap | Open that Pokémon | Mark or unmark that filter; outside the panel, close it | On the picture: next picture. On an evolution: open it |
 | Drag up or down | Move the list. The bar on the right goes through it faster | | |
 | Swipe left / right | | | Next / previous Pokémon |
 
